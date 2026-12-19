@@ -2,588 +2,453 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Yuzhou Chen</title>
-  <link rel="icon" type="image/png" href="icon.png">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="stylesheet" href="style.css">
-  <!-- Font Awesome for icons -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">  
-  <style>
-    html {
-      scroll-behavior: smooth;
-    }
-    .page-box {
-      max-width: 1000px;
-      margin: 40px auto;
-      padding: 40px;
-      background-color: #fff;
-      border-radius: 12px;
-      box-shadow: 0 0 25px rgba(0, 0, 0, 0.08);
-      border: 1px solid #ddd;
-    }
-    body {
-      background-color: #f0f2f5;
-    }
-    .profile-pic {
-      text-align: center;
-      margin-top: 40px;
-    }
-    .profile-pic img {
-      width: 150px;
-      height: 150px;
-      object-fit: cover;
-      border-radius: 50%;
-      border: 3px solid #ddd;
-      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
-    }
-    .section {
-      max-width: 900px;
-      margin: 60px auto;
-      padding: 0 30px;
-    }
+  <title>Yuzhou (Joe) Chen</title>
+  <meta name="description" content="Yuzhou (Joe) Chen is a machine learning engineer working on robot foundation models: vision-language-action models, world models, and reinforcement learning.">
+  <meta property="og:title" content="Yuzhou (Joe) Chen">
+  <meta property="og:description" content="Machine learning engineer working on robot foundation models.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://yz-c.com/">
+  <meta property="og:image" content="https://yz-c.com/profile.jpeg">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" type="image/png" href="icon.png">
 
-    #skills h3 {
-      margin-top: 20px;
-      color: #2b76c6;
-    }
-    #skills p {
-      line-height: 1.6;
-    }
-  </style>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+  <script>document.documentElement.classList.add("js");</script>
 </head>
 <body>
-  <div class="page-box">
-  <!-- Navigation -->
-  <nav>
-    <div class="nav-container">
-      <div class="nav-left">Yuzhou(Joe) Chen (陈禹舟)</div>
-      <div class="nav-right">
-        <a href="#about" id="nav-about">About</a>
-        <a href="#education" id="nav-education">Education</a>
-        <a href="#skills">Skills</a>
-        <a href="#projects" id="nav-projects">Projects</a>
-        <!-- <a href="#resume" id="nav-resume" class="resume-btn">Resume</a> -->
-        <a href="#resume" id="nav-resume">Resume</a>
-      </div>
-    </div>
-  </nav>
 
-<!-- About me -->
-  <div class="about-container">
-    <section id="about" class="about-text">
-      <p>
-      I am Yuzhou Chen, currently a Machine Learning Software Intern at Magna International, 
-      passionate about building and optimizing foundation models and extending their applications to agentic AI and robotic intelligence. 
-      My experience involves developing and optimizing Vision-Language-Action (VLA) models and World Models(WM) leveraging diffusion and auto-regressive architectures. 
-      My primary goal is to enable robots to perform fine-grained dexterous manipulation and navigation tasks with high success rates, 
-      smooth and efficient motion, scene understanding, language grounding, and effective failure recovery.
-      </p>
-      <!-- </p>
-      I aim to develop scalable, end-to-end intelligence with advanced visual representations, minimal model redundancy, and low inference latency, pushing generalization to its limits. My interests include tracking cutting-edge advancements in LLM, robotics, computer vision, and generative modeling, benchmarking emerging architectures, and deploying them in real-world robotic systems. I am equally focused on parameter efficiency, computation acceleration, resource management, and data pipeline optimization to achieve practical and sustainable deployment.
-      </p> -->
-      </p>
-      I am deeply enthusiastic about industrial-scale infrastructure building, model optimization, and systems scalability. 
-      I am eager to join and contribute to a talented and visionary team where I can push the boundaries of robotic intelligence, accelerate large-model deployment, and transform advanced research into tangible, high-impact applications.
-      </p>
-        <div class="social-icons">
-          <div class="social-link">
-            <i class="fas fa-map-marker-alt"></i>
-            <span>Troy, MI</span>
-          </div>
-        
-          <div class="social-link">
-            <i class="fab fa-github"></i>
-            <a href="https://github.com/yzyzchen/" target="_blank" title="GitHub">GitHub</a>
-          </div>
-        
-          <div class="social-link">
-            <i class="fab fa-linkedin"></i>
-            <a href="https://www.linkedin.com/in/yzcc/" target="_blank" title="LinkedIn"> LinkedIn</a>
-          </div>
-        
-          <div class="social-link">
-            <img src="https://info.orcid.org/wp-content/uploads/2019/11/orcid_16x16.png" alt="ORCID" class="orcid-icon">
-            <a href="https://orcid.org/0009-0009-0819-3533" target="_blank" title="ORCID">   ORCID</a>
+  <!-- Navigation -->
+  <header class="nav" id="top">
+    <div class="nav-inner">
+      <a href="#about" class="nav-brand">Yuzhou Chen</a>
+      <nav class="nav-links" aria-label="Sections">
+        <a href="#about">About</a>
+        <a href="#experience">Experience</a>
+        <a href="#projects">Projects</a>
+        <a href="#skills">Skills</a>
+        <a href="#education">Education</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- About -->
+    <section id="about" class="hero">
+      <div class="container hero-inner">
+        <div class="hero-text reveal">
+          <p class="eyebrow">Machine Learning Software Engineer · Magna International</p>
+          <h1>Yuzhou (Joe) Chen <span class="name-zh" lang="zh">陈禹舟</span></h1>
+          <p class="lead">
+            I build robot foundation models, including vision-language-action models, world models
+            and reinforcement learning policies, and take them from training to real hardware.
+          </p>
+          <p>
+            I work across the full stack: large-scale training, fast inference, real-world data
+            collection, and the agentic systems that coordinate models. Before Magna, I studied
+            machine learning and robotics at the University of Michigan.
+          </p>
+
+          <ul class="chips" aria-label="Research interests">
+            <li>Foundation Models</li>
+            <li>VLA &amp; World Models</li>
+            <li>Reinforcement Learning</li>
+            <li>Agentic Systems</li>
+          </ul>
+
+          <div class="socials">
+            <a class="btn btn-primary" href="https://github.com/yzyzchen/" target="_blank" rel="noopener">
+              <i class="fab fa-github"></i> GitHub
+            </a>
+            <a class="btn" href="https://www.linkedin.com/in/yzcc/" target="_blank" rel="noopener">
+              <i class="fab fa-linkedin"></i> LinkedIn
+            </a>
+            <a class="btn" href="https://orcid.org/0009-0009-0819-3533" target="_blank" rel="noopener">
+              <i class="fab fa-orcid"></i> ORCID
+            </a>
+            <span class="location"><i class="fas fa-location-dot"></i> Troy, MI</span>
           </div>
         </div>
-      <!-- <p>
-        <a href="Resume.pdf" target="_blank">🔍 View my Resume</a>
-      </p> -->
+
+        <div class="hero-photo reveal">
+          <img src="profile.jpeg" alt="Portrait of Yuzhou Chen" width="1735" height="1679">
+        </div>
+      </div>
     </section>
 
-    <div class="profile-pic">
-      <img src="profile.jpeg" alt="Yuzhou Chen">
+    <!-- Experience -->
+    <section id="experience" class="section">
+      <div class="container">
+        <h2 class="section-title reveal">Experience</h2>
+
+        <div class="timeline">
+          <article class="role reveal">
+            <div class="role-head">
+              <div>
+                <h3>Magna International</h3>
+                <p class="role-title">Machine Learning Software Engineer · R&amp;D Corporate</p>
+              </div>
+              <p class="role-meta">Jun 2025 – Present<br><span>Troy, MI</span></p>
+            </div>
+            <ul class="role-points">
+              <li><strong>Robot learning.</strong> Develop VLA models, world models and RL policies, including humanoid whole-body control, and transfer them from simulation to real robots.</li>
+              <li><strong>Infrastructure.</strong> Deploy policies across four robot platforms, build teleoperation and data collection systems, and speed up training and inference with mixed precision, kernel fusion and TensorRT.</li>
+              <li><strong>Agentic systems.</strong> Design multi-agent retrieval and analysis systems over large multimodal document collections, with guardrails for safe tool use.</li>
+            </ul>
+          </article>
+
+          <article class="role reveal">
+            <div class="role-head">
+              <div>
+                <h3>University of Michigan, MMint Lab</h3>
+                <p class="role-title">Research Assistant · Robotics Department</p>
+              </div>
+              <p class="role-meta">Sep 2024 – May 2025<br><span>Ann Arbor, MI</span></p>
+            </div>
+            <ul class="role-points">
+              <li>Built an autonomous mobile manipulation system combining SLAM, 3D reconstruction, semantic segmentation and grasp planning, reaching 97% pick success over 100 trials.</li>
+            </ul>
+          </article>
+
+          <article class="role reveal">
+            <div class="role-head">
+              <div>
+                <h3>Jilin University, MEMS Lab</h3>
+                <p class="role-title">Robotics Software Engineer · Mechanical and Aerospace Engineering</p>
+              </div>
+              <p class="role-meta">Oct 2021 – Jun 2022<br><span>Changchun, China</span></p>
+            </div>
+            <ul class="role-points">
+              <li>Developed a multimodal manipulation framework fusing tactile sensing, point clouds and learned deformable-object physics, cutting prediction error by 15%.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Projects -->
+    <section id="projects" class="section section-alt">
+      <div class="container">
+        <h2 class="section-title reveal">Projects</h2>
+
+        <div class="projects">
+
+          <!-- Full-Stack Chat Engine with RAG -->
+          <article class="project reveal">
+            <h3><a href="https://youtube.com/shorts/szAyOrAVjIA" target="_blank" rel="noopener">Full-Stack Chat Engine with RAG <i class="fas fa-arrow-up-right-from-square"></i></a></h3>
+            <p>A full-stack chat engine that runs a local LLM with a retrieval-augmented generation pipeline, answering both domain-specific and general questions.</p>
+            <div class="media media-single">
+              <figure>
+                <iframe
+                  class="video"
+                  src="https://www.youtube.com/embed/szAyOrAVjIA?autoplay=1&mute=1&loop=1&playlist=szAyOrAVjIA&rel=0"
+                  title="Full-Stack Chat Engine with RAG Demo"
+                  loading="lazy"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  allowfullscreen></iframe>
+              </figure>
+            </div>
+          </article>
+
+          <!-- Interpolation and Blending based Motion Smoothing -->
+          <article class="project reveal">
+            <h3><a href="https://github.com/yzyzchen/Motion-Smoothing-for-VLA-DP.git" target="_blank" rel="noopener">Interpolation and Blending based Motion Smoothing <i class="fas fa-arrow-up-right-from-square"></i></a></h3>
+            <p>Interpolation and blending between predicted action chunks for VLA and Diffusion Policy controllers, reducing inference latency and producing smoother executed motion.</p>
+            <div class="media media-single">
+              <figure>
+                <img src="assets/motion-smooting-2.png" width="1162" height="950" alt="Motion smoothing" loading="lazy" decoding="async">
+              </figure>
+            </div>
+          </article>
+
+          <!-- Bayesian Optimization for Multi-Body Manipulation -->
+          <article class="project reveal">
+            <h3><a href="https://github.com/yzyzchen/Learning-Multi-Body-Manipulation-with-Bayesian-Optimizationl.git" target="_blank" rel="noopener">Bayesian Optimization for Learning-Based Multi-Body Manipulation <i class="fas fa-arrow-up-right-from-square"></i></a></h3>
+            <p>Learned the dynamics of indirect pushing, where a robot moves a target object to a goal through an intermediate object, and planned trajectories with <b>MPPI</b> tuned by <b>Bayesian Optimization</b>.</p>
+            <div class="media">
+              <figure>
+                <img src="assets/multi.gif" width="400" height="330" alt="Multi-body pushing" loading="lazy" decoding="async">
+                <figcaption>Obstacle free</figcaption>
+              </figure>
+              <figure>
+                <img src="assets/multi_obstacle.gif" width="398" height="334" alt="Multi-body pushing with obstacles" loading="lazy" decoding="async">
+                <figcaption>Obstacle aware</figcaption>
+              </figure>
+            </div>
+          </article>
+
+          <!-- PPO & Diffusion Policy -->
+          <article class="project reveal">
+            <h3><a href="https://github.com/yzyzchen/Learning-Based-Motion-Planning-and-Control-for-Robotics" target="_blank" rel="noopener">Learning-Based Robot Planning with PPO and Diffusion Policy <i class="fas fa-arrow-up-right-from-square"></i></a></h3>
+            <p>Implemented and compared <b>PPO</b> and <b>Diffusion Policy</b> for robot motion planning and control in continuous-action manipulation tasks.</p>
+            <div class="media">
+              <figure>
+                <img src="assets/PPO.gif" width="800" height="800" alt="PPO demo" loading="lazy" decoding="async">
+                <figcaption>PPO</figcaption>
+              </figure>
+              <figure>
+                <img src="assets/DP.gif" width="800" height="800" alt="Diffusion Policy demo" loading="lazy" decoding="async">
+                <figcaption>Diffusion Policy</figcaption>
+              </figure>
+            </div>
+          </article>
+
+          <!-- IsaacSim -->
+          <article class="project reveal">
+            <h3><a href="https://github.com/yzyzchen/" target="_blank" rel="noopener">3D Semantic Perception for Robotics in Simulated Aircraft Cabins <i class="fas fa-arrow-up-right-from-square"></i></a></h3>
+            <p>A simulation pipeline in <b>Isaac Sim</b> for 3D reconstruction and semantic perception in cluttered aircraft cabin environments.</p>
+            <div class="media media-wide">
+              <figure>
+                <img src="assets/IsaacSim.gif" width="600" height="842" alt="3D reconstruction" loading="lazy" decoding="async">
+                <figcaption>3D Reconstruction</figcaption>
+              </figure>
+              <figure>
+                <img src="assets/IsaacSim.png" width="1010" height="924" alt="Isaac Sim environment" loading="lazy" decoding="async">
+                <figcaption>Environment in Isaac Sim</figcaption>
+              </figure>
+            </div>
+          </article>
+
+          <!-- VAE-MPPI -->
+          <article class="project reveal">
+            <h3><a href="https://github.com/yzyzchen/Learning-Based-Motion-Planning-and-Control-for-Robotics" target="_blank" rel="noopener">Vision-Based Robot Control in Latent Space <i class="fas fa-arrow-up-right-from-square"></i></a></h3>
+            <p>Encoded raw image observations into a latent space with a <b>Variational Autoencoder</b> and ran <b>MPPI</b> control directly in that space.</p>
+            <div class="media media-wide">
+              <figure>
+                <img src="assets/VAE.gif" width="800" height="800" alt="VAE latent control demo" loading="lazy" decoding="async">
+                <figcaption>VAE Latent Control Demo</figcaption>
+              </figure>
+              <figure>
+                <img src="assets/VAE.png" width="478" height="317" alt="State image input" loading="lazy" decoding="async">
+                <figcaption>State Image Input</figcaption>
+              </figure>
+            </div>
+          </article>
+
+          <!-- GP-MPPI -->
+          <article class="project reveal">
+            <h3><a href="https://github.com/yzyzchen/Learning-Based-Motion-Planning-and-Control-for-Robotics" target="_blank" rel="noopener">Gaussian Process Based Robot Pushing with Obstacle Avoidance <i class="fas fa-arrow-up-right-from-square"></i></a></h3>
+            <p>Modeled uncertain pushing dynamics with a <b>Gaussian Process</b> and used <b>MPPI</b> to push objects around obstacles under that uncertainty.</p>
+            <div class="media media-wide">
+              <figure>
+                <img src="assets/GP.gif" width="800" height="800" alt="GP-based pushing demo" loading="lazy" decoding="async">
+                <figcaption>GP-Based Pushing Demo</figcaption>
+              </figure>
+              <figure>
+                <img src="assets/GP.png" width="300" height="229" alt="GP prediction" loading="lazy" decoding="async">
+                <figcaption>Prediction with GP</figcaption>
+              </figure>
+            </div>
+          </article>
+
+          <!-- BotLab -->
+          <article class="project reveal">
+            <h3><a href="https://github.com/yzyzchen/BotLab-Autonomous-Mobile-Robot" target="_blank" rel="noopener">BotLab Autonomous Mobile Robot <i class="fas fa-arrow-up-right-from-square"></i></a></h3>
+            <p>A differential-drive robot with a 2D LiDAR that maps its surroundings with SLAM, plans paths with A*, and transports blocks autonomously.</p>
+            <div class="media media-wide">
+              <figure>
+                <img src="assets/Botlab.gif" width="300" height="417" alt="BotLab auto-navigation" loading="lazy" decoding="async">
+                <figcaption>Auto-navigation</figcaption>
+              </figure>
+              <figure>
+                <img src="assets/SLAM.png" width="480" height="313" alt="SLAM map" loading="lazy" decoding="async">
+                <figcaption>SLAM</figcaption>
+              </figure>
+            </div>
+          </article>
+
+          <!-- ArmLab -->
+          <article class="project reveal">
+            <h3><a href="https://github.com/yzyzchen/ArmLab-5dof-robotics-suite" target="_blank" rel="noopener">ArmLab 5-DOF Robotics Suite <i class="fas fa-arrow-up-right-from-square"></i></a></h3>
+            <p>Autonomy for a 5-DOF robotic arm: camera-based object detection, forward and inverse kinematics, and path planning to pick up and stack objects.</p>
+            <div class="media">
+              <figure>
+                <img src="assets/Armlab.gif" width="300" height="415" alt="ArmLab auto-stacking" loading="lazy" decoding="async">
+                <figcaption>Auto-stacking</figcaption>
+              </figure>
+              <figure>
+                <img src="assets/Armlab_env.png" width="512" height="694" alt="ArmLab environment" loading="lazy" decoding="async">
+                <figcaption>Environment</figcaption>
+              </figure>
+            </div>
+          </article>
+
+          <!-- Sequential Manipulation in PyBullet -->
+          <article class="project reveal">
+            <h3><a href="https://github.com/yzyzchen/Sequential-Manipulation-for-Tower-Stacking-PyBullet" target="_blank" rel="noopener">Sequential Manipulation in PyBullet <i class="fas fa-arrow-up-right-from-square"></i></a></h3>
+            <p>Sequenced pushing and grasping primitives to build towers from objects in simulation.</p>
+            <div class="media media-single">
+              <figure>
+                <img src="assets/3.gif" width="357" height="308" alt="Tower stacking in PyBullet" loading="lazy" decoding="async">
+              </figure>
+            </div>
+          </article>
+
+          <!-- Autonomous Racing & Obstacle Avoidance -->
+          <article class="project reveal">
+            <h3><a href="https://github.com/yzyzchen/Autonomous-Racing-Control-with-Obstacle-Avoidance-MPC" target="_blank" rel="noopener">Autonomous Racing &amp; Obstacle Avoidance <i class="fas fa-arrow-up-right-from-square"></i></a></h3>
+            <p>Model predictive control for high-speed autonomous racing with built-in obstacle avoidance.</p>
+            <div class="media media-single">
+              <figure>
+                <img src="assets/MPC.gif" width="480" height="324" alt="Autonomous racing control" loading="lazy" decoding="async">
+              </figure>
+            </div>
+          </article>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- Skills -->
+    <section id="skills" class="section">
+      <div class="container">
+        <h2 class="section-title reveal">Skills</h2>
+
+        <div class="skills">
+          <div class="skill-group reveal">
+            <h3><i class="fas fa-brain"></i> Machine Learning</h3>
+            <ul class="chips">
+              <li>PyTorch</li><li>JAX</li><li>TensorFlow</li><li>NumPy</li>
+              <li>vLLM</li><li>SGLang</li><li>TensorRT</li><li>ONNX Runtime</li>
+              <li>Triton</li><li>FlashAttention</li>
+            </ul>
+          </div>
+
+          <div class="skill-group reveal">
+            <h3><i class="fas fa-robot"></i> Robotics &amp; Simulation</h3>
+            <ul class="chips">
+              <li>ROS 2</li><li>MuJoCo</li><li>Isaac Lab</li><li>Isaac Sim</li>
+              <li>MoveIt 2</li><li>Nav2</li><li>LeRobot</li>
+            </ul>
+          </div>
+
+          <div class="skill-group reveal">
+            <h3><i class="fas fa-server"></i> Infrastructure</h3>
+            <ul class="chips">
+              <li>Docker</li><li>Kubernetes</li><li>Ray</li><li>Redis</li>
+              <li>Amazon EKS</li><li>AWS EC2/S3</li><li>Linux</li><li>Git</li><li>CI/CD</li>
+            </ul>
+          </div>
+
+          <div class="skill-group reveal">
+            <h3><i class="fas fa-code"></i> Languages</h3>
+            <ul class="chips">
+              <li>Python</li><li>C++</li><li>SQL</li><li>MATLAB</li><li>Arduino</li>
+            </ul>
+          </div>
+
+          <div class="skill-group reveal">
+            <h3><i class="fas fa-gears"></i> Mechanical Design</h3>
+            <ul class="chips">
+              <li>SolidWorks</li><li>AutoCAD</li><li>CATIA</li><li>UG NX</li>
+              <li>ANSYS</li><li>3D Printing</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Education -->
+    <section id="education" class="section section-alt">
+      <div class="container">
+        <h2 class="section-title reveal">Education</h2>
+
+        <div class="edu-list">
+          <article class="edu reveal">
+            <img class="edu-logo" src="umich.png" width="1200" height="1200" alt="University of Michigan logo" loading="lazy">
+            <div class="edu-body">
+              <div class="edu-head">
+                <h3>University of Michigan, Ann Arbor</h3>
+                <p class="edu-date">Aug 2022 – May 2025</p>
+              </div>
+              <p>M.S. in Electrical and Computer Engineering <span class="muted">· Machine Learning · GPA 3.76/4.0</span></p>
+              <p>M.S.E. in Mechanical Engineering <span class="muted">· Robotics and Mechatronics · GPA 3.76/4.0</span></p>
+            </div>
+          </article>
+
+          <article class="edu reveal">
+            <img class="edu-logo" src="jlu.jpeg" width="230" height="230" alt="Jilin University logo" loading="lazy">
+            <div class="edu-body">
+              <div class="edu-head">
+                <h3>Jilin University, Changchun, China</h3>
+                <p class="edu-date">Aug 2018 – Jun 2022</p>
+              </div>
+              <p>B.E. in Mechanical Engineering <span class="muted">· Robot Learning · GPA 87.1/100</span></p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <p>© <span id="year">2026</span> Yuzhou Chen</p>
+      <div class="footer-links">
+        <a href="https://github.com/yzyzchen/" target="_blank" rel="noopener" aria-label="GitHub"><i class="fab fa-github"></i></a>
+        <a href="https://www.linkedin.com/in/yzcc/" target="_blank" rel="noopener" aria-label="LinkedIn"><i class="fab fa-linkedin"></i></a>
+        <a href="https://orcid.org/0009-0009-0819-3533" target="_blank" rel="noopener" aria-label="ORCID"><i class="fab fa-orcid"></i></a>
+        <a href="#about" aria-label="Back to top"><i class="fas fa-arrow-up"></i></a>
+      </div>
     </div>
-  </div>
-  <!-- Education Section -->
-  <section id="education" class="section">
-    <h2>Education</h2>
-  
-    <div class="edu-entry">
-      <div class="edu-text">
-        <h3>University of Michigan, Ann Arbor</h3>
-        <span class="edu-degree">M.S. in Electrical and Computer Engineering</span><br>
-        <span class="edu-bullet">• Focused on Machine Learning, GPA: 3.76/4.0</span><br>
-        <span class="edu-degree">M.S.E. in Mechanical Engineering</span><br>
-        <span class="edu-bullet">• Focused on Robotics and Mechatronics, GPA: 3.76/4.0</span><br>
-        <em>Aug 2022 – May 2025</em>
-      </div>
-      <div class="edu-logo">
-        <img src="umich.png" alt="University of Michigan" />
-      </div>
-    </div>
-  
-    <div class="edu-entry">
-      <div class="edu-text">
-        <h3>Jilin University, Changchun, China</h3>
-        <span class="edu-degree">B.E. in Mechanical Engineering</span><br>
-        <span class="edu-bullet">• Focused on Robotics and Mechatronics, GPA: 87.1/100</span><br>
-        <em>Aug 2018 – Jun 2022</em>
-      </div>
-      <div class="edu-logo">
-        <img src="jlu.jpeg" alt="Jilin University" />
-      </div>
-    </div>
-  </section>
+  </footer>
 
-  <!-- Skills Section -->
-  <section id="skills" class="section">
-    <h2>Skills</h2>
-    
-    <h3>Programming Languages</h3>
-    <p>Python, C++, HTML/CSS, C, SQL, MATLAB, JavaScript, Arduino</p>
-
-    <h3>MLOps and Software Tools</h3>
-    <p>
-      Deep Learning: PyTorch, GPyTorch, JAX, TensorFlow<br>
-      Data Science: NumPy, Pandas, OpenCV, matplotlib, scikit-learn<br>
-      Robotics/Simulation: ROS, IsaacSim, MuJoCo<br>
-      RL Libraries: Gym, Stable-Baselines3<br>
-      Cloud & DevOps: Docker, AWS EC2/S3, Git
-    </p>
-
-    <h3>Engineering & Simulation Tools</h3>
-      <p>
-        ANSYS / Workbench, Abaqus, SolidWorks, UG NX, CATIA, AutoCAD, Mathematica, LaTeX
-      </p>
-  </section>
-
-
-<!-- Projects Section -->
-<section id="projects" class="section">
-  <h2>Projects</h2>
-
-
-  <!-- Full-Stack Chat Engine with RAG -->
-  <div class="project">
-    <table class="project-table">
-      <tr>
-        <td colspan="2" align="center">
-          <h3>
-            <a href="https://youtube.com/shorts/szAyOrAVjIA" target="_blank">
-              Full-Stack Chat Engine with RAG
-            </a>
-          </h3>
-        </td>
-      </tr>
-      <tr>
-        <td colspan="2" align="center">
-          <p style="text-align: left; max-width: 750px; margin: auto;">
-            Built a full-stack chat engine with a local LLM and a RAG pipeline for context-aware retrieval, enabling both domain-specific QA and general-purpose responses.
-          </p>
-        </td>
-      </tr>
-      <tr>
-        <td colspan="2" align="center">
-          <iframe
-            class="project-video-embed"
-            src="https://www.youtube.com/embed/szAyOrAVjIA?autoplay=1&mute=1&loop=1&playlist=szAyOrAVjIA&rel=0"
-            title="Full-Stack Chat Engine with RAG Demo"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-            allowfullscreen>
-          </iframe>
-        </td>
-      </tr>
-    </table>
-  </div>
-
-   <!-- interpolation and Blending based motion smoothing -->
-  <div class="project">
-    <table class="project-table">
-      <tr>
-        <td colspan="2" align="center">
-          <h3><a href="https://github.com/yzyzchen/Motion-Smoothing-for-VLA-DP.git" target="_blank">
-            Interpolation and Blending based Motion Smoothing
-          </a></h3>
-        </td>
-      </tr>
-      <tr>
-        <td colspan="2" align="center">
-          <p style="text-align: left; max-width: 750px; margin: auto;">
-            Aiming to reduce inference latency and smooth executed actions.
-          </p>
-        </td>
-      </tr>
-      <tr>
-        <td align="center">
-          <!-- <h4>Obstacle free</h4> -->
-          <img src="assets/motion-smooting-2.png" alt="motion smoothing" class="auto-height-img">
-        </td>
-        <!-- <td align="center">
-          <h4>Obstacle awearness</h4>
-          <img src="assets/multi_obstacle.gif" alt="Bayesian Optimization" class="auto-height-img">
-        </td> -->
-      </tr>
-    </table>
-  </div>
-  
-  <div class="project">
-    <table class="project-table">
-      <tr>
-        <td colspan="2" align="center">
-          <h3><a href="https://github.com/yzyzchen/Learning-Multi-Body-Manipulation-with-Bayesian-Optimizationl.git" target="_blank">
-            Bayesian Optimization for Learning-Based Multi-Body Manipulation
-          </a></h3>
-        </td>
-      </tr>
-      <tr>
-        <td colspan="2" align="center">
-          <p style="text-align: left; max-width: 750px; margin: auto;">
-            Learned multi-body dynamics where a robot uses an intermediate object to push a target object to a goal, and applied
-            <b>Model Predictive Path Integral (MPPI)</b> control enhanced with <b>Bayesian Optimization</b> for efficient trajectory planning.
-          </p>
-        </td>
-      </tr>
-      <tr>
-        <td align="center">
-          <h4>Obstacle free</h4>
-          <img src="assets/multi.gif" alt="Multi-body Pushing" class="auto-height-img">
-        </td>
-        <td align="center">
-          <h4>Obstacle awearness</h4>
-          <img src="assets/multi_obstacle.gif" alt="Bayesian Optimization" class="auto-height-img">
-        </td>
-      </tr>
-    </table>
-  </div>
-
-  <!-- PPO & Diffusion Policy Project -->
-  <div class="project">
-    <table class="project-table">
-      <tr>
-        <td colspan="2" align="center">
-          <h3>
-            <a href="https://github.com/yzyzchen/Learning-Based-Motion-Planning-and-Control-for-Robotics" target="_blank">
-              Learning-Based Robot Planning with PPO and Diffusion Policy
-            </a>
-          </h3>
-        </td>
-      </tr>
-      <tr>
-        <td colspan="2" align="center">
-          <p style="text-align: left; max-width: 750px; margin: auto;">
-            Implemented and compared <b>Proximal Policy Optimization (PPO)</b> and <b>Diffusion Policy</b>
-            for robot motion planning and control, focusing on continuous action spaces in manipulation tasks.
-          </p>
-        </td>
-      </tr>
-      <tr>
-        <td align="center">
-          <h4>PPO</h4>
-          <img src="assets/PPO.gif" alt="PPO demo" class="auto-height-img">
-        </td>
-        <td align="center">
-          <h4>Diffusion Policy</h4>
-          <img src="assets/DP.gif" alt="Diffusion demo" class="auto-height-img">
-        </td>
-      </tr>
-    </table>
-  </div>
-
-  <!-- IsaacSim -->
-  <div class="project">
-    <table class="project-table">
-      <tr>
-        <td colspan="2" align="center">
-          <h3><a href="https://github.com/yzyzchen/" target="_blank">
-            3D Semantic Perception for Robotics in Simulated Aircraft Cabins
-          </a></h3>
-        </td>
-      </tr>
-      <tr>
-        <td colspan="2" align="center">
-          <p style="text-align: left; max-width: 750px; margin: auto;">
-            Developed a simulation pipeline in IsaacSim to enable robotic perception in cluttered cabin environments.
-          </p>
-        </td>
-      </tr>
-      <tr>
-        <td align="center" style="width: 70%;">
-          <h4>3D Reconstruction</h4>
-          <img src="assets/IsaacSim.gif" alt="3D Reconstruction" class="auto-height-img">
-        </td>
-        <td align="center" style="width: 30%;">
-          <h4>Environment in IsaacSim</h4>
-          <img src="assets/IsaacSim.png" alt="IsaacSim Environment" class="auto-height-img">
-        </td>
-      </tr>
-    </table>
-  </div>
-
-  <!-- VAE-MPPI Project -->
-  <div class="project">
-    <table class="project-table">
-      <tr>
-        <td colspan="2" align="center">
-          <h3>
-            <a href="https://github.com/yzyzchen/Learning-Based-Motion-Planning-and-Control-for-Robotics" target="_blank">
-              Vision-Based Robot Control in Latent Space
-            </a>
-          </h3>
-        </td>
-      </tr>
-      <tr>
-        <td colspan="2" align="center">
-          <p style="text-align: left; max-width: 750px; margin: auto;">
-            Encoded raw image observations into a latent space using a <b>Variational Autoencoder (VAE)</b>, then applied
-            <b>Model Predictive Path Integral (MPPI)</b> control in the latent space.
-          </p>
-        </td>
-      </tr>
-      <tr>
-        <td align="center" style="width: 70%;">
-          <h4>VAE Latent Control Demo</h4>
-          <img src="assets/VAE.gif" alt="VAE demo" class="auto-height-img">
-        </td>
-        <td align="center" style="width: 30%;">
-          <h4>State Image Input</h4>
-          <img src="assets/VAE.png" alt="State Image" class="auto-height-img">
-        </td>
-      </tr>
-    </table>
-  </div>
-
-  <!-- GP-MPPI Project -->
-  <div class="project">
-    <table class="project-table">
-      <tr>
-        <td colspan="2" align="center">
-          <h3>
-            <a href="https://github.com/yzyzchen/Learning-Based-Motion-Planning-and-Control-for-Robotics" target="_blank">
-              Gaussian Process Based Robot Pushing with Obstacle Avoidance
-            </a>
-          </h3>
-        </td>
-      </tr>
-      <tr>
-        <td colspan="2" align="center">
-          <p style="text-align: left; max-width: 750px; margin: auto;">
-            Implemented <b>Gaussian Process (GP)</b> to capture uncertain system dynamics, and applied
-            <b>Model Predictive Path Integral (MPPI)</b> to enable obstacle-aware object pushing under uncertainty.
-          </p>
-        </td>
-      </tr>
-      <tr>
-        <td align="center" style="width: 70%;">
-          <h4>GP-Based Pushing Demo</h4>
-          <img src="assets/GP.gif" alt="GP demo" class="auto-height-img">
-        </td>
-        <td align="center" style="width: 30%;">
-          <h4>Prediction with GP</h4>
-          <img src="assets/GP.png" alt="GP Prediction" class="auto-height-img">
-        </td>
-      </tr>
-    </table>
-  </div>
-
-  <!-- Botlab -->
-  <div class="project">
-    <table class="project-table">
-      <tr>
-        <td colspan="2" align="center">
-          <h3><a href="https://github.com/yzyzchen/BotLab-Autonomous-Mobile-Robot" target="_blank">
-            BotLab Autonomous Mobile Robot
-          </a></h3>
-        </td>
-      </tr>
-      <tr>
-        <td colspan="2" align="center" style="width: 100%;">
-          <p style="text-align: left; max-width: 750px; margin: auto;">
-            Differential-drive robot with 2D LiDAR for autonomous block transport and navigation, integrating SLAM and A-star planning.
-          </p>
-        </td>
-      </tr>
-      <tr>
-        <td align="center" style="width: 70%;">
-          <h4>Auto-navigation</h4>
-          <img src="assets/Botlab.gif" alt="BotLab Demo" class="auto-height-img">
-        </td>
-        <td align="center" style="width: 30%;">
-          <h4>SLAM</h4>
-          <img src="assets/SLAM.png" alt="SLAM Map" class="auto-height-img">
-        </td>
-      </tr>
-    </table>
-  </div>
-
-  <!-- Armlab -->
-  <div class="project">
-    <table class="project-table">
-      <tr>
-        <td colspan="2" align="center">
-          <h3><a href="https://github.com/yzyzchen/ArmLab-5dof-robotics-suite" target="_blank">
-            ArmLab 5-DOF Robotics Suite
-          </a></h3>
-        </td>
-      </tr>
-      <tr>
-        <td colspan="2" align="center">
-          <p style="text-align: left; max-width: 750px; margin: auto;">
-            Building autonomy for a 5-DOF robotic arm using computer vision, forward and inverse kinematics, and path planning to manipulate various objects.
-          </p>
-        </td>
-      </tr>
-      <tr>
-        <td align="center">
-          <h4>Auto-stacking</h4>
-          <img src="assets/Armlab.gif" alt="ArmLab stacking" class="auto-height-img">
-        </td>
-        <td align="center">
-          <h4>Environment</h4>
-          <img src="assets/Armlab_env.png" alt="ArmLab Environment" class="auto-height-img">
-        </td>
-      </tr>
-    </table>
-  </div>
-
-
-  <!-- <div class="project">
-    <h3><a href="https://github.com/yzyzchen/" target="_blank">3D Semantic Perception for Robotics in Simulated Aircraft Cabins</a></h3>
-    <p>Developed a simulation pipeline in IsaacSim to enable robotic perception in cluttered cabin environments.</p>
-    <img data-src="assets/IsaacSim.gif" class="lazyload" alt="IsaacSim GIF">
-    <img src="assets/IsaacSim.png" alt="IsaacSim images">
-  </div> -->
-
-  <!-- <div class="project">
-    <h3><a href="https://github.com/vvviiiccc2001/bayesian_opt_multi_dynamic" target="_blank">Learning Proxy-Based Multi-Body Pushing</a></h3>
-    <p>Learned multi-body dynamics where a robot uses an intermediate object to push a target object to a goal, leveraging MPC methods like MPPI for control in a planar simulation.</p>
-    <img data-src="assets/multi.gif" class="lazyload" alt="multi GIF">
-  </div> -->
-
-  <!-- <div class="project">
-    <h3><a href="https://github.com/yzyzchen/ArmLab-5dof-robotics-suite" target="_blank">ArmLab 5-DOF Robotics Suite</a></h3>
-    <p>Building autonomy for a 5-DOF robotic arm using computer vision, forward and inverse kinematics, and path planning to manipulate various objects.</p>
-    <img data-src="assets/1.gif" class="lazyload" alt="ArmLab project GIF">
-  </div> -->
-
-  <!-- <div class="project">
-    <h3><a href="https://github.com/yzyzchen/BotLab-Autonomous-Mobile-Robot" target="_blank">BotLab Autonomous Mobile Robot</a></h3>
-    <p>Differential-drive robot with 2D LiDAR for autonomous block transport and navigation, integrating SLAM and A-star planning.</p>
-    <img data-src="assets/2.gif" class="lazyload" alt="BotLab project GIF">
-  </div> -->
-
-
-  <!-- Sequential Manipulation in PyBullet -->
-  <div class="project">
-    <table class="project-table">
-      <tr>
-        <td colspan="2" align="center">
-          <h3>
-            <a href="https://github.com/yzyzchen/Sequential-Manipulation-for-Tower-Stacking-PyBullet" target="_blank">
-              Sequential Manipulation in PyBullet
-            </a>
-          </h3>
-        </td>
-      </tr>
-      <tr>
-        <td colspan="2" align="center">
-          <p style="text-align: left; max-width: 750px; margin: auto;">
-            Reasoning with pushing and grasping actions to build towers from objects in simulation using programmable primitives.
-          </p>
-        </td>
-      </tr>
-      <tr>
-        <td colspan="2" align="center">
-          <img src="assets/3.gif" alt="Tower stacking GIF" class="auto-height-img">
-        </td>
-      </tr>
-    </table>
-  </div>
-
-  <!-- Autonomous Racing & Obstacle -->
-  <div class="project">
-    <table class="project-table">
-      <tr>
-        <td colspan="2" align="center">
-          <h3>
-            <a href="https://github.com/yzyzchen/Autonomous-Racing-Control-with-Obstacle-Avoidance-MPC" target="_blank">
-              Autonomous Racing & Obstacle Avoidance
-            </a>
-          </h3>
-        </td>
-      </tr>
-      <tr>
-        <td colspan="2" align="center">
-          <p style="text-align: left; max-width: 750px; margin: auto;">
-            Control strategies for high-speed racing with embedded obstacle avoidance mechanisms.
-          </p>
-        </td>
-      </tr>
-      <tr>
-        <td colspan="2" align="center">
-          <img src="assets/MPC.gif" alt="Racing control GIF" class="auto-height-img">
-        </td>
-      </tr>
-    </table>
-  </div>
-
-  <!-- <div class="project">
-    <h3><a href="https://github.com/yzyzchen/Deformable-Object-Manipulation" target="_blank">Deformable Object Manipulation</a></h3>
-    <p>Manipulating deformable objects using learned robotic strategies in cluttered scenes.</p>
-    <img data-src="5.gif" class="lazyload" alt="Deformable object manipulation GIF">
-  </div>
-
-  <div class="project">
-    <h3><a href="https://github.com/yzyzchen/Transformer-Based-Motion-Planning" target="_blank">Transformer-Based Motion Planning</a></h3>
-    <p>Leveraging transformer architectures for efficient motion planning under uncertainty.</p>
-    <img data-src="6.gif" class="lazyload" alt="Transformer motion planning GIF">
-  </div> -->
-</section>
-
-
-  Resume Viewer
-  <section id="resume" class="section">
-    <h2>Resume</h2>
-    <p>
-      <a href="Resume.pdf" target="_blank">🔍 View my Resume</a>
-    </p>
-  </section>
-</div>
-
-  <!-- LazySizes Script -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/lazysizes/5.3.2/lazysizes.min.js" async></script>
-  <!-- Active Section Highlight Script -->
   <script>
-    const sections = document.querySelectorAll("section");
-    const navLinks = document.querySelectorAll(".nav-right a");
-  
-    window.addEventListener("scroll", () => {
-      let current = "";
-  
-      sections.forEach(section => {
-        const sectionTop = section.offsetTop - 120; // adjust for sticky nav height
-        if (window.scrollY >= sectionTop) {
-          current = section.getAttribute("id");
+    // Footer year
+    document.getElementById("year").textContent = new Date().getFullYear();
+
+    // Nav shadow once the page is scrolled
+    const header = document.querySelector(".nav");
+    const onScroll = () => header.classList.toggle("scrolled", window.scrollY > 8);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+
+    // Highlight the nav link for the section in view
+    const links = document.querySelectorAll(".nav-links a");
+    const sections = [...links].map(a => document.querySelector(a.getAttribute("href")));
+    const setActive = () => {
+      const y = window.scrollY + window.innerHeight * 0.35;
+      let current = sections[0];
+      for (const s of sections) if (s.offsetTop <= y) current = s;
+      if (window.innerHeight + window.scrollY >= document.body.scrollHeight - 2) {
+        current = sections[sections.length - 1];
+      }
+      links.forEach(a => a.classList.toggle("active", a.getAttribute("href") === "#" + current.id));
+    };
+    window.addEventListener("scroll", setActive, { passive: true });
+    window.addEventListener("resize", setActive);
+    setActive();
+
+    // Fade elements in as they scroll into view. Anything at or above the
+    // bottom of the viewport is revealed, so fast scrolls and nav jumps
+    // never leave a section hidden.
+    let pending = [...document.querySelectorAll(".reveal")];
+    let ticking = false;
+    const reveal = () => {
+      ticking = false;
+      const limit = window.innerHeight * 0.94;
+      pending = pending.filter(el => {
+        if (el.getBoundingClientRect().top < limit) {
+          el.classList.add("visible");
+          return false;
         }
+        return true;
       });
-  
-      navLinks.forEach(link => {
-        link.classList.remove("active");
-        if (link.getAttribute("href") === `#${current}`) {
-          link.classList.add("active");
-        }
-      });
-    });
+      if (!pending.length) window.removeEventListener("scroll", onReveal);
+    };
+    const onReveal = () => {
+      if (!ticking) { ticking = true; requestAnimationFrame(reveal); }
+    };
+    window.addEventListener("scroll", onReveal, { passive: true });
+    window.addEventListener("resize", onReveal);
+    window.addEventListener("load", reveal);
+    reveal();
   </script>
 </body>
 </html>
