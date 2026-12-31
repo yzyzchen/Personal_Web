@@ -1117,6 +1117,13 @@
     figure.querySelectorAll("[data-job]").forEach((button) => {
       button.addEventListener("click", () => sim.request(button.dataset.job));
     });
+    canvas.addEventListener("menuitems", (e) => {
+      e.detail.head = "assemble.py";
+      if (view.still.matches) return;
+      for (const [job, label] of [["nut", "Tighten a nut next"], ["shaft", "Insert a shaft next"], ["bumper", "Pick up a bumper next"]]) {
+        e.detail.add(tr(label), () => sim.request(job), "i-" + job);
+      }
+    });
   }
 
   /* ---- 2. teleop ---- */
@@ -1371,6 +1378,10 @@
     if (button) button.addEventListener("click", () => { if (!view.still.matches) control(!sim.keep); });
     document.addEventListener("langchange", relabel);
     relabel();
+    canvas.addEventListener("menuitems", (e) => {
+      e.detail.head = "teleop.py";
+      if (!view.still.matches) e.detail.add(tr(sim.keep ? "Hand back the controls" : "Take over the robot"), () => control(!sim.keep), "i-pad");
+    });
     // a finger on an arm drags it; anywhere else it still scrolls the page
     canvas.addEventListener("touchstart", (e) => {
       if (view.still.matches) return;
@@ -1626,6 +1637,15 @@
       const p = view.local(e), hit = sim.age(p.x, p.y);
       if (hit) ripples.push({ x: hit.x, y: hit.y, t: 0 });
     }, { passive: true });
+    canvas.addEventListener("menuitems", (e) => {
+      e.detail.head = "grocery.py";
+      if (view.still.matches) return;
+      const r = canvas.getBoundingClientRect(), x = e.detail.x - r.left, y = e.detail.y - r.top;
+      const fresh = sim.items.filter((it) => it.state === "fresh"), near = fresh.filter((it) => len(it.x - x, it.y - y) < 80);
+      const rot = (it) => { if (sim.age(it.x, it.y)) ripples.push({ x: it.x, y: it.y, t: 0 }); };
+      if (near.length) e.detail.add(tr("Spoil everything around here"), () => near.forEach(rot), "i-spoil");
+      e.detail.add(tr("Power cut: spoil half the store"), () => fresh.filter(() => Math.random() < 0.5).forEach(rot), "i-spoil");
+    });
     const spoil = figure.querySelector("[data-act=spoil]");
     if (spoil) spoil.addEventListener("click", () => {
       if (view.still.matches) return;
@@ -1767,6 +1787,14 @@
       sim.press(X * c - d * s, X * s + d * c);
       if (view.still.matches) { sim.settle(); view.repaint(); }
     }
+    canvas.addEventListener("menuitems", (e) => {
+      const { add, x, y } = e.detail;
+      const feel = (key, value) => { drive(key, value); if (view.still.matches) { sim.settle(); view.repaint(); } };
+      e.detail.head = "deform.py";
+      add(tr("Press here with all your weight"), () => { point({ clientX: x, clientY: y }); feel("F", 10); }, "i-poke");
+      add(tr("Turn it into jelly"), () => feel("E", 4));
+      add(tr("Turn it into firm rubber"), () => feel("E", 90));
+    });
     canvas.addEventListener("pointerdown", (e) => { canvas.setPointerCapture(e.pointerId); point(e); });
     canvas.addEventListener("pointermove", (e) => { if (e.buttons || e.pointerType === "mouse") point(e); });
   }
@@ -1850,6 +1878,10 @@
     }
     function leave() { row.classList.remove("is-cheering"); }
     button.addEventListener("click", () => cheer(true));
+    button.addEventListener("menuitems", (e) => {
+      e.detail.head = button.getAttribute("aria-label") || "";
+      e.detail.add(tr("Cheer again"), () => { let n = 0; (function again() { cheer(true); if (++n < 3) setTimeout(again, 450); })(); }, "i-again");
+    });
     button.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") { over = true; cheer(false); } });
     button.addEventListener("pointerleave", () => { if (over) { over = false; clearTimeout(hide); hide = setTimeout(leave, 600); } });
 

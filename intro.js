@@ -185,6 +185,16 @@
       bar.addEventListener("change", let_go);
     }
     canvas.addEventListener("click", () => { if (x1) run(120); });
+    // right-click on the photo (menu.js)
+    figure.addEventListener("menuitems", (e) => {
+      if (!x1 || !frame.contains(e.target)) return;
+      const { add } = e.detail;
+      e.detail.head = tr("Flow matching") + " · t = " + t.toFixed(2);
+      add(tr("Back to pure noise"), () => seek(0), "i-dice");
+      add(tr("Stop halfway, at t = 0.50"), () => seek(0.5));
+      if (t < 1) add(tr("Denoise from here"), () => resume(60), "i-arrow");
+      add(tr("Sample again from new noise"), () => run(120), "i-again");
+    });
     if (button) button.addEventListener("click", () => { if (x1) run(120); });
 
     sample();

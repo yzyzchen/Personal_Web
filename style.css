@@ -1874,6 +1874,70 @@ html:not(.js) .toy { display: none; }
   .term-fetch pre { display: none; }
 }
 
+/* ---- Right-click menu (menu.js): lowered into place by a gripper ---- */
+.ctx {
+  position: fixed;
+  z-index: 65;
+  min-width: 214px;
+  max-width: min(320px, calc(100vw - 16px));
+  padding: 6px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  outline: none;
+}
+.ctx[hidden] { display: none; }
+.fx .ctx { animation: ctx-in 0.2s var(--ease); }
+@keyframes ctx-in { from { transform: translateY(-14px); opacity: 0; } }
+/* palm, wrist and two fingers holding the top edge */
+.ctx::before, .ctx::after { content: ""; position: absolute; left: 50%; pointer-events: none; transform: translateX(-50%); }
+.ctx::before { bottom: calc(100% - 7px); width: 46px; height: 13px; border: 3px solid var(--ink); border-bottom: 0; }
+.ctx::after { bottom: calc(100% + 4px); width: 4px; height: 22px; background: var(--ink); }
+.ctx-head, .ctx-foot { margin: 0; padding: 4px 10px 6px; font-family: var(--mono); font-size: 0.72rem; line-height: 1.5; color: var(--muted); }
+.ctx-head { color: var(--goal-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ctx-foot { padding: 6px 10px 3px; border-top: 1px solid var(--rule); margin-top: 5px; }
+.ctx hr { height: 1px; margin: 5px 0; background: var(--rule); border: 0; }
+.ctx button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 6px 10px;
+  font: inherit;
+  font-size: 0.86rem;
+  line-height: 1.4;
+  text-align: left;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: calc(var(--radius) * 0.6);
+  cursor: pointer;
+}
+.ctx button > i, .ctx .icon { flex: none; width: 15px; height: 15px; }
+.ctx .icon { color: var(--goal-ink); }
+.ctx button:focus { color: var(--bg); background: var(--ink); outline: none; }
+.ctx button:focus .icon { color: inherit; }
+[data-style="terminal"] .ctx button > i::before { content: ">"; color: var(--goal); font-style: normal; }
+.ctx-bot { position: fixed; z-index: 44; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.ctx-note {
+  position: fixed;
+  z-index: 66;
+  padding: 4px 10px;
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  color: var(--bg);
+  background: var(--ink);
+  border-radius: var(--radius);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate(-50%, -80%);
+  transition: opacity 0.2s, transform 0.2s var(--ease), visibility 0.2s;
+}
+.ctx-note.is-on { opacity: 1; visibility: visible; transform: translate(-50%, -100%); }
+
 /* ---- Pop: thick lines and hard shadows ---- */
 :root[data-style="pop"] {
   color-scheme: light;

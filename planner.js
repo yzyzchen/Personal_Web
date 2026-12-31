@@ -42,6 +42,7 @@
 
     let W = 0, Hh = 0, vMax = 240;
     let obstacles = [];
+    const extras = [], gone = new Set();           // added and removed by the visitor
     const robot = { x: 0, y: 0, th: 0, v: 0 };
     const goal = { x: 0, y: 0 };
 
@@ -63,10 +64,11 @@
     let toll = new Float32Array(0);                // >1 near obstacles: prefer open space
 
     /* ---------- geometry ---------- */
-    function obstacleDist(x, y) {
+    function obstacleDist(x, y, only) {
       let d = BIG;
       for (let i = 0; i < obstacles.length; i++) {
         const o = obstacles[i];
+        if (only && o !== only) continue;
         let di;
         if (o.kind === "circle") {
           di = len(x - o.x, y - o.y) - o.r;
@@ -110,9 +112,17 @@
         // keep a passable gap between every obstacle and both walls
         const reach = pick === 0 ? s : Math.abs(hw * Math.sin(a)) + Math.abs(hh * Math.cos(a));
         const y = clamp(lane, Math.min(reach + GAP, Hh / 2), Math.max(Hh - reach - GAP, Hh / 2));
-        if (pick === 0) obstacles.push({ kind: "circle", x, y, r: s });
-        else obstacles.push({ kind: "box", x, y, hw, hh, r: Math.min(hw, hh) * 0.35, a, cos: Math.cos(a), sin: Math.sin(a) });
+        if (gone.has(i)) continue;
+        if (pick === 0) obstacles.push({ id: i, kind: "circle", x, y, r: s });
+        else obstacles.push({ id: i, kind: "box", x, y, hw, hh, r: Math.min(hw, hh) * 0.35, a, cos: Math.cos(a), sin: Math.sin(a) });
       }
+      for (const e of extras) obstacles.push(Object.assign({}, e.shape, { extra: e, x: e.u * W, y: e.v * Hh }));
+      survey();
+      setGoal(goal.x || W * 0.92, goal.y || Hh * 0.42);
+    }
+
+    // rebuild the grid around the obstacles, and nudge the robot out of any it is in
+    function survey() {
       gw = Math.ceil(W / CELL) + 1;
       gh = Math.ceil(Hh / CELL) + 1;
       field = new Float64Array(gw * gh);
@@ -132,8 +142,32 @@
         U.fill(0);
       }
       arrived = false;
-      setGoal(goal.x || W * 0.92, goal.y || Hh * 0.42);
     }
+
+    /* ---------- the visitor's own changes to the course ---------- */
+    function obstacleAt(x, y) {
+      return obstacles.find((o) => obstacleDist(x, y, o) < 4) || null;
+    }
+    // false, and nothing changes, if it would shut the robot off from the goal
+    function addObstacle(x, y) {
+      const s = clamp(Hh * 0.1, 18, 40), a = (rand() - 0.5) * 1.6, wide = rand() < 0.5;
+      const hw = wide ? s * 1.4 : s * 0.7, hh = wide ? s * 0.6 : s * 1.1;
+      const shape = rand() < 0.45 ? { kind: "circle", r: s } : { kind: "box", hw, hh, r: Math.min(hw, hh) * 0.35, a, cos: Math.cos(a), sin: Math.sin(a) };
+      const e = { u: x / W, v: y / Hh, shape }, was = { x: robot.x, y: robot.y }, aim = { x: goal.x, y: goal.y };
+      extras.push(e);
+      layout(W, Hh);
+      if (toGo(robot.x, robot.y) < 2000) return true;
+      extras.pop();
+      robot.x = was.x; robot.y = was.y;
+      goal.x = aim.x; goal.y = aim.y;
+      layout(W, Hh);
+      return false;
+    }
+    function removeObstacle(o) {
+      if (o.extra) extras.splice(extras.indexOf(o.extra), 1); else gone.add(o.id);
+      layout(W, Hh);
+    }
+    function resetObstacles() { extras.length = 0; gone.clear(); layout(W, Hh); }
 
     // nearest point with room for the robot, searching outward
     function freePoint(x, y) {
@@ -403,6 +437,8 @@
       get arrived() { return arrived; },
       get obstacles() { return obstacles; },
       layout, setGoal, randomGoal, step, clearance,
+      obstacleAt, addObstacle, removeObstacle, resetObstacles,
+      get changed() { return extras.length + gone.size > 0; },
       place(x, y, th) { const p = freePoint(x, y); robot.x = p.x; robot.y = p.y; robot.th = th || 0; robot.v = 0; U.fill(0); arrived = false; },
     };
   }
@@ -652,6 +688,21 @@
 
     area.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") point(e, false); }, { passive: true });
     canvas.addEventListener("pointerdown", (e) => point(e, true), { passive: true });
+
+    // right-click: rearrange the course (menu.js)
+    canvas.addEventListener("menuitems", (e) => {
+      const tr = (text) => (global.I18n ? global.I18n.t(text) : text);
+      const rect = canvas.getBoundingClientRect(), x = e.detail.x - rect.left, y = e.detail.y - rect.top;
+      const o = sim.obstacleAt(x, y), add = e.detail.add;
+      const redraw = () => { trailLen = 0; draw(performance.now()); wake(); };
+      e.detail.head = tr("Fig. 1") + " · MPPI";
+      if (o) add(tr("Remove this obstacle"), () => { sim.removeObstacle(o); redraw(); });
+      else {
+        add(tr("Drop an obstacle here"), () => { const ok = sim.addObstacle(x, y); redraw(); if (!ok) return tr("That would wall the robot in"); }, "i-nut");
+        add(tr("Put the robot here"), () => { sim.place(x, y, sim.robot.th); redraw(); }, "i-pin");
+      }
+      if (sim.changed) add(tr("Restore the course"), () => { sim.resetObstacles(); redraw(); }, "i-again");
+    });
 
     new ResizeObserver(resize).observe(canvas);
     new IntersectionObserver((entries) => {

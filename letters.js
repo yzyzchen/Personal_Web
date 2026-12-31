@@ -272,6 +272,16 @@
       seen.observe(title);
     });
 
+    // right-click on a letter (menu.js)
+    title.addEventListener("menuitems", (e) => {
+      const l = letters.find((k) => k.el === e.target);
+      if (!l) return;
+      const tr = (text) => (window.I18n ? window.I18n.t(text) : text);
+      e.detail.head = "“" + l.el.textContent + "”";
+      e.detail.add(tr("Knock this letter loose"), () => knock(l, 1), "i-poke");
+      e.detail.add(tr("Knock them all loose"), () => letters.forEach((k, i) => setTimeout(() => { if (letters.includes(k)) knock(k, 1); }, i * 40)), "i-nut");
+    });
+
     const handle = { knock(i) { if (letters[i]) knock(letters[i], 1); } };
     mounted.set(title, handle);
     return handle;

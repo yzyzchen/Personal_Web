@@ -108,6 +108,20 @@
     "guardrail: deny · this shell is read-only": "护栏：拒绝 · 这个命令行是只读的", "You would never get out. Try cat instead.": "进去就出不来了，还是用 cat 吧。",
     "{0}: command not found. Try help.": "{0}：没有这个命令，试试 help。",
 
+    /* ---- right-click menu ---- */
+    "Right-click it to drop obstacles in the way.": "点右键可以在路上放障碍物。",
+    "Shift + right-click: browser menu": "Shift + 右键：浏览器菜单",
+    "Copy": "复制", "Copied": "已复制", "The browser did not allow copying": "浏览器不允许复制", "Copy link": "复制链接", "Open in a new tab": "在新标签页打开",
+    "Ask the agents about “{0}”": "问问智能体：“{0}”", "Selection": "选中的文字", "Enlarge": "放大", "Slow motion": "慢动作", "Normal speed": "正常速度",
+    "Send a robot here": "派机器人到这里", "Open the shell": "打开命令行", "Next style: {0}": "下一个风格：{0}", "Light mode": "浅色模式", "Dark mode": "深色模式",
+    "Remove this obstacle": "移走这个障碍物", "Drop an obstacle here": "在这里放一个障碍物", "That would wall the robot in": "这样会把机器人堵死", "Put the robot here": "把机器人放到这里", "Restore the course": "恢复原来的场地",
+    "Knock this letter loose": "敲飞这个字", "Knock them all loose": "全部敲飞",
+    "Flow matching": "流匹配", "Back to pure noise": "回到纯噪声", "Stop halfway, at t = 0.50": "停在一半：t = 0.50", "Denoise from here": "从这里继续去噪", "Sample again from new noise": "换一份噪声重新采样",
+    "Tighten a nut next": "下一个：拧螺母", "Insert a shaft next": "下一个：插轴", "Pick up a bumper next": "下一个：捡保险杠",
+    "Take over the robot": "接管机器人", "Hand back the controls": "交还控制权",
+    "Spoil everything around here": "让这附近的全部过期", "Power cut: spoil half the store": "停电了：半个超市都过期",
+    "Press here with all your weight": "在这里用力压下去", "Turn it into jelly": "变成果冻", "Turn it into firm rubber": "变成硬橡胶", "Cheer again": "再欢呼一次",
+
     /* ---- figure read-outs ---- */
     "{0} · {1} done": "{0} · 已完成 {1}",
     "Line moving": "产线前进中", "Tightening a nut": "正在拧螺母", "Inserting a shaft": "正在插轴",
