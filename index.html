@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-room="wss://room.yz-c.workers.dev/">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -41,17 +41,23 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500&text=%E9%99%88%E7%A6%B9%E8%88%9F%E6%B1%82%E5%AE%9E%E5%88%9B%E6%96%B0%E5%8A%B1%E5%BF%97%E5%9B%BE%E5%BC%BA&display=swap">
   <!-- Change the number after v= on these lines whenever one of the files changes,
        so browsers fetch the new one instead of a cached copy. -->
-  <link rel="stylesheet" href="style.css?v=20270101a">
-  <script src="i18n.js?v=20270101a" defer></script>
-  <script src="planner.js?v=20270101a" defer></script>
-  <script src="intro.js?v=20270101a" defer></script>
-  <script src="toys.js?v=20270101a" defer></script>
-  <script src="main.js?v=20270101a" defer></script>
-  <script src="letters.js?v=20270101a" defer></script>
-  <script src="like.js?v=20270101a" defer></script>
-  <script src="terminal.js?v=20270101a" defer></script>
-  <script src="menu.js?v=20270101a" defer></script>
-  <script src="fun.js?v=20270101a" defer></script>
+  <link rel="stylesheet" href="style.css?v=20270101m">
+  <script src="i18n.js?v=20270101m" defer></script>
+  <script src="planner.js?v=20270101m" defer></script>
+  <script src="intro.js?v=20270101m" defer></script>
+  <script src="toys.js?v=20270101m" defer></script>
+  <script src="main.js?v=20270101m" defer></script>
+  <script src="letters.js?v=20270101m" defer></script>
+  <script src="like.js?v=20270101m" defer></script>
+  <script src="maze.js?v=20270101m" defer></script>
+  <script src="haul.js?v=20270101m" defer></script>
+  <script src="guest.js?v=20270101m" defer></script>
+  <script src="together.js?v=20270101m" defer></script>
+  <script src="arena.js?v=20270101m" defer></script>
+  <script src="visits.js?v=20270101m" defer></script>
+  <script src="terminal.js?v=20270101m" defer></script>
+  <script src="menu.js?v=20270101m" defer></script>
+  <script src="fun.js?v=20270101m" defer></script>
 </head>
 <body id="top">
 
@@ -66,6 +72,8 @@
     <symbol id="i-again" viewBox="0 0 16 16"><path d="M13.2 8a5.2 5.2 0 1 1-1.6-3.8M13.4 2v3h-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-dice" viewBox="0 0 16 16"><rect x="2.200" y="2.200" width="11.600" height="11.600" rx="2.600" fill="none" stroke="currentColor" stroke-width="1.500"/><circle cx="5.500" cy="5.500" r="1.100" fill="currentColor"/><circle cx="8" cy="8" r="1.100" fill="currentColor"/><circle cx="10.500" cy="10.500" r="1.100" fill="currentColor"/></symbol>
     <symbol id="i-pad" viewBox="0 0 16 16"><path d="M5 4.200h6c2.200 0 3.500 1.800 3.700 4.600.1 1.900-.5 3.200-1.700 3.200-1 0-1.500-.7-2.100-1.700H5.100C4.500 11.300 4 12 3 12c-1.200 0-1.800-1.300-1.700-3.200C1.500 6 2.800 4.200 5 4.200Z" fill="none" stroke="currentColor" stroke-width="1.400" stroke-linejoin="round"/><path d="M5.300 6v2.600M4 7.300h2.600" stroke="currentColor" stroke-width="1.200" stroke-linecap="round"/><circle cx="10.800" cy="7.300" r="1" fill="currentColor"/></symbol>
+    <symbol id="i-two" viewBox="0 0 16 16"><circle cx="5" cy="5" r="2.300" fill="none" stroke="currentColor" stroke-width="1.400"/><circle cx="11" cy="5" r="2.300" fill="none" stroke="currentColor" stroke-width="1.400"/><path d="M1.500 13.500c0-3 1.300-4.500 3.500-4.500 1.300 0 2.300.5 3 1.500.7-1 1.700-1.500 3-1.500 2.200 0 3.500 1.500 3.500 4.500" fill="none" stroke="currentColor" stroke-width="1.400" stroke-linecap="round"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 16 16"><path d="M3.500 14.500V2M3.500 2.500h8.500l-2 3 2 3H3.500" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-nut" viewBox="0 0 16 16"><path d="M8 1.500 13.600 4.750v6.500L8 14.500 2.400 11.250v-6.500Z" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linejoin="round"/><circle cx="8" cy="8" r="2.400" fill="none" stroke="currentColor" stroke-width="1.500"/></symbol>
     <symbol id="i-shaft" viewBox="0 0 16 16"><path d="M8 1.500v8" stroke="currentColor" stroke-width="3.200" stroke-linecap="round"/><path d="M2.500 9v5h11V9" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-bumper" viewBox="0 0 16 16"><path d="M1.500 9.800C2 7.400 3 6.500 5 6.500h6c2 0 3 .9 3.500 3.300" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
@@ -85,6 +93,7 @@
         <a href="#projects">Projects</a>
         <a href="#skills">Skills</a>
         <a href="#education">Education</a>
+        <a href="#play" class="nav-play">Play</a>
       </nav>
       <div class="nav-tools">
         <button type="button" class="nav-btn lang-toggle" lang="zh-Hans" aria-label="切换到中文">中</button>
@@ -189,6 +198,7 @@
           <span class="hint hint-mouse">Move your cursor to set the goal.</span>
           <span class="hint hint-mouse">Right-click it to drop obstacles in the way.</span>
           <span class="hint hint-touch">Tap the figure to set the goal, or double-tap it to drop obstacles in the way.</span>
+          <span class="hint hint-live"><a class="play-link" href="#maze" data-play="maze">Race it through a maze <svg class="icon"><use href="#i-flag"/></svg></a></span>
           <span class="hint hint-still">Shown as a still frame because your system asks for reduced motion.</span>
         </p>
         <p class="stage-legend" aria-hidden="true">
@@ -251,10 +261,13 @@
                     </div>
                     <p class="toy-play hint-live">
                       <button type="button" class="fun fun-main" data-fx="shake" data-act="drive" aria-pressed="false"><svg class="icon"><use href="#i-pad"/></svg><span class="dyn">Take over</span></button>
+                      <button type="button" class="fun" data-fx="hop" data-act="together" aria-pressed="false" hidden><svg class="icon"><use href="#i-two"/></svg><span class="dyn">Drive it together</span></button>
                     </p>
                     <figcaption>
                       Teleoperation and data collection, in miniature. An operator drives the robot from behind the line while the head, wrist and ceiling cameras record, and every finished task is logged as a demonstration.
                       <span class="hint hint-live">Take over and the robot's hand follows your pointer; near a part, the gripper snaps onto it. You can also just drag an arm.</span>
+                      <span class="hint hint-live hint-together">Or drive it together with other visitors: with two of you, each gets one hand.</span>
+                      <span class="hint hint-live"><a class="play-link" href="#haul" data-play="haul">Too easy? Get a big part through the doors, with up to five people <svg class="icon"><use href="#i-two"/></svg></a></span>
                     </figcaption>
                   </figure>
                 </li>
@@ -678,6 +691,94 @@
       </div>
     </section>
 
+    <!-- Games, leaderboards and the guestbook (arena.js, guest.js) -->
+    <section id="play" class="section">
+      <div class="wrap">
+        <header class="section-head reveal">
+          <span class="section-num">5</span>
+          <h2 data-letters>Play</h2>
+        </header>
+
+        <div class="rows">
+          <article class="row play" id="maze">
+            <div class="row-meta">
+              <p class="when">You vs. MPPI</p>
+              <p class="where">1 player</p>
+            </div>
+            <div class="row-body">
+              <h3>Maze race</h3>
+              <figure class="toy" data-toy="maze">
+                <div class="toy-stage toy-maze">
+                  <canvas role="img" aria-label="A maze that is only visible around the player. The player races a small robot that plans its way with MPPI toward a flag on the other side."></canvas>
+                  <p class="toy-hud" aria-hidden="true"></p>
+                </div>
+                <p class="toy-play hint-live">
+                  <button type="button" class="fun fun-main" data-fx="hop" data-race="normal" aria-pressed="false"><svg class="icon"><use href="#i-flag"/></svg><span>Race: normal</span></button>
+                  <button type="button" class="fun" data-fx="shake" data-race="hard" aria-pressed="false"><svg class="icon"><use href="#i-flag"/></svg><span>Race: hard</span></button>
+                </p>
+                <figcaption>
+                  Reach the flag before the robot does. Neither of you can see further than a few cells, and every maze is new.
+                  The robot plans with MPPI on the walls it has seen so far and takes the rest for open floor.
+                  <span class="hint hint-live">Hard: a bigger maze, a shorter view, a faster robot, and your map fades behind you.</span>
+                  <span class="hint hint-still">Shown as a still frame because your system asks for reduced motion.</span>
+                </figcaption>
+              </figure>
+              <div class="ranks dyn" data-game="normal" hidden></div>
+            </div>
+          </article>
+
+          <article class="row play" id="haul">
+            <div class="row-meta">
+              <p class="when">Piano movers</p>
+              <p class="where">1 to 5 players</p>
+            </div>
+            <div class="row-body">
+              <h3>Get it through the doors</h3>
+              <figure class="toy" data-toy="haul">
+                <div class="toy-stage toy-haul">
+                  <canvas role="img" aria-label="Seen from above: a large T-shaped part has to be turned and pulled through narrow doors to the far side of a hall. Everyone on the page can pull it."></canvas>
+                  <p class="toy-hud" aria-hidden="true"></p>
+                </div>
+                <p class="toy-play hint-live">
+                  <button type="button" class="fun" data-level="0" aria-pressed="true"><span>Level 1</span></button>
+                  <button type="button" class="fun" data-level="1" aria-pressed="false"><span>Level 2</span></button>
+                  <button type="button" class="fun" data-level="2" aria-pressed="false"><span>Level 3</span></button>
+                  <button type="button" class="fun" data-act="again" data-fx="spin"><svg class="icon"><use href="#i-again"/></svg><span>Start over</span></button>
+                  <button type="button" class="fun" data-act="answer"><span>Show the answer</span></button>
+                  <button type="button" class="fun" data-act="alone" aria-pressed="false" hidden><span class="dyn">Play alone</span></button>
+                </p>
+                <figcaption>
+                  Pulling straight for the exit does not work: the part has to be turned, and sometimes taken back again.
+                  Up to five visitors pull the same one, each from wherever they took hold.
+                  Inspired by <a href="https://www.weizmann.ac.il/complex/feinerman/research/collective-problem-solving-ants-vs-humans" target="_blank" rel="noopener">an experiment</a> that gave ants and people this kind of puzzle.
+                  <span class="hint hint-still">Shown as a still frame because your system asks for reduced motion.</span>
+                </figcaption>
+              </figure>
+              <div class="ranks dyn" data-game="haul1" hidden></div>
+            </div>
+          </article>
+
+          <article class="row play" id="guestbook" hidden>
+            <div class="row-meta">
+              <p class="when">Guestbook</p>
+              <p class="where">Signed or not</p>
+            </div>
+            <div class="row-body">
+              <h3>Leave a note</h3>
+              <form class="book-form">
+                <textarea rows="3" required aria-label="Your note" placeholder="Say hello, or tell me your maze time"></textarea>
+                <p class="book-foot"><span class="book-left dyn" aria-hidden="true">280</span></p>
+                <button type="submit" class="fun fun-main"><svg class="icon"><use href="#i-arrow"/></svg><span>Send</span></button>
+              </form>
+              <p class="book-said dyn" role="status"></p>
+              <ul class="book-notes dyn"></ul>
+              <button type="button" class="fun book-more" hidden><span>Older notes</span></button>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
     <!-- Likes: hidden until the server in data-api answers (like.js) -->
     <div id="like" class="like" data-api="https://likes.yz-c.workers.dev/" hidden>
       <div class="wrap">
@@ -711,6 +812,7 @@
         <a href="https://orcid.org/0009-0009-0819-3533" target="_blank" rel="noopener">ORCID <svg class="icon"><use href="#i-arrow"/></svg></a>
         <a href="#top">Back to top <svg class="icon"><use href="#i-up"/></svg></a>
       </nav>
+      <p class="visits dyn" data-api="https://likes.yz-c.workers.dev/visits" hidden></p>
     </div>
   </footer>
 

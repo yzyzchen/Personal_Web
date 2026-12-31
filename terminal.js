@@ -16,9 +16,9 @@
   const on = () => root.dataset.style === "terminal";
   const make = (tag, cls, text) => { const el = document.createElement(tag); if (cls) el.className = cls; if (text != null) el.textContent = text; return el; };
   const clean = (el) => (el ? el.textContent.replace(/\s+/g, " ").trim() : "");
-  const SECTIONS = ["experience", "projects", "skills", "education"];
-  const SHORT = { about: "~", experience: "exp", projects: "proj", skills: "skills", education: "edu" };
-  const COMMANDS = { experience: "cat experience.log", projects: "ls -lt projects/", skills: "pip list", education: "git log --oneline education" };
+  const SECTIONS = ["experience", "projects", "skills", "education", "play"];
+  const SHORT = { about: "~", experience: "exp", projects: "proj", skills: "skills", education: "edu", play: "play" };
+  const COMMANDS = { experience: "cat experience.log", projects: "ls -lt projects/", skills: "pip list", education: "git log --oneline education", play: "ls games/" };
 
   /* ---- prompt in the nav ---- */
   const brand = $(".nav-brand");
@@ -174,7 +174,7 @@
   const linkTo = (name) => $$(".socials a").find((a) => clean(a) === LINKS[name]);
   const TOYS = {
     teleop: ["teleop", "[data-act=drive]"], nut: ["assemble", "[data-job=nut]"], shaft: ["assemble", "[data-job=shaft]"], bumper: ["assemble", "[data-job=bumper]"],
-    grocery: ["grocery", "[data-act=spoil]"], poke: ["deform", "[data-act=poke]"], selfie: [null, ".flow-btn"], intro: [null, ".spec-replay"],
+    grocery: ["grocery", "[data-act=spoil]"], poke: ["deform", "[data-act=poke]"], maze: ["maze", "[data-race=normal]"], haul: ["haul", "[data-act=again]"], selfie: [null, ".flow-btn"], intro: [null, ".spec-replay"],
   };
   const STYLES = ["paper", "blueprint", "terminal", "pop"];
   const FILES = { "about.txt": "about", "experience.log": "experience", "skills.txt": "skills", "education.txt": "education" };
@@ -184,7 +184,7 @@
       const rows = [
         ["ls [projects]", "list what is here"], ["cd <section>", "go to a section"], ["cat <file>", "print a file, such as skills.txt"],
         ["grep <word>", "search the page"], ["open <n | github | linkedin | orcid>", "open a project or profile"],
-        ["run <" + Object.keys(TOYS).join(" | ") + ">", "start one of the demos"], ["knock", "knock the name to pieces"], ["like [how many]", "tighten a nut for this site"],
+        ["run <" + Object.keys(TOYS).join(" | ") + ">", "start one of the demos"], ["guestbook", "leave a note, signed or not"], ["who", "see who else is here"], ["knock", "knock the name to pieces"], ["like [how many]", "tighten a nut for this site"],
         ["style <" + STYLES.join(" | ") + ">", "change how the page looks"], ["dark, light", "change the brightness"], ["lang <en | zh>", "change the language"],
         ["whoami, neofetch, date, history, clear, exit", "the usual"],
       ];
@@ -234,7 +234,7 @@
       const figure = toy[0] && $(`[data-toy=${toy[0]}]`), button = $(toy[1], figure || document);
       if (figure) figure.scrollIntoView({ behavior: lively ? "smooth" : "auto", block: "start" }); else window.scrollTo({ top: 0, behavior: lively ? "smooth" : "auto" });
       print(tr("[1] started {0}", args[0]), "ok");
-      if (args[0] === "teleop") open(false);        // the figure needs the pointer
+      if (/^(teleop|maze|haul)$/.test(args[0])) open(false);        // the figure needs the pointer
       if (args[0] === "teleop" && button.getAttribute("aria-pressed") === "true") return;
       setTimeout(() => button.click(), lively ? 700 : 0);
     },
@@ -261,6 +261,17 @@
       if (args[0] !== "en" && args[0] !== "zh") { print(tr("lang: en or zh"), "err"); return; }
       window.I18n.set(args[0]);
       print(tr("Language set to English."), "ok");
+    },
+    who() {
+      const t = window.Together;
+      if (!t || !t.me) print(tr("nobody can be seen from here"), "dim");
+      else print(t.count < 2 ? tr("Only you, {0}.", t.me) : tr("{0} here now, {1} at the robot. You are {2}.", t.count, t.drivers, t.me));
+    },
+    guestbook() {
+      const book = $("#guestbook");
+      if (!book || book.hidden) { print(tr("guestbook: the server is not reachable"), "err"); return; }
+      open(false); go(book);
+      setTimeout(() => $("textarea", book).focus({ preventScroll: true }), lively ? 700 : 0);
     },
     whoami() { print(clean($("h1"))); print(clean($(".eyebrow")), "dim"); },
     neofetch() {

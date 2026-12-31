@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" role="img" aria-label="A terminal introduces Yuzhou (Joe) Chen, machine learning and robotics engineer, next to a two-armed robot tightening a nut">
+<style>
+text{font:16px ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;fill:#8fe3a4}
+.p{fill:#ffb020}.d{fill:#5f8f6c}.c{fill:#d8ffe0}.ok{fill:#ffb020}
+.r{animation:in .01s both}@keyframes in{from{opacity:0}to{opacity:1}}
+.r0{animation-delay:0.1s}.m0{animation:t0 0.33s steps(6) 0.4s both}@keyframes t0{to{transform:translateX(70px)}}.r1{animation-delay:1.5s}.r2{animation-delay:2.0s}.m2{animation:t2 0.71s steps(13) 2.3s both}@keyframes t2{to{transform:translateX(137px)}}.r3{animation-delay:3.7s}.r4{animation-delay:4.3s}.m4{animation:t4 1.16s steps(21) 4.6s both}@keyframes t4{to{transform:translateX(215px)}}.r5{animation-delay:6.4s}
+.cur{animation:in .01s 6.9s both}.cur rect{animation:bl 1.1s steps(2,jump-none) infinite}@keyframes bl{0%{opacity:1}100%{opacity:0}}
+.bob{animation:bob 4s ease-in-out infinite}@keyframes bob{0%,100%{transform:translateY(-16px)}50%{transform:translateY(12px)}}
+.belt{stroke-dasharray:3 21;animation:belt 1.6s linear infinite}@keyframes belt{to{stroke-dashoffset:-24}}
+.eye{animation:eye 4s ease-in-out infinite}@keyframes eye{0%,100%{transform:translate(0,-1px)}50%{transform:translate(0,2px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}.m{display:none}}
+</style>
+<rect x="1" y="1" width="1198" height="358" rx="14" fill="#0b0f0c" stroke="#24402c" stroke-width="2"/>
+<path d="M1 50H1199" stroke="#24402c" stroke-width="1.500"/>
+<circle cx="28" cy="26" r="6" fill="#ff5f57"/><circle cx="50" cy="26" r="6" fill="#febc2e"/><circle cx="72" cy="26" r="6" fill="#28c840"/>
+<text x="600.0" y="31" text-anchor="middle" class="d" style="font-size:14px">joe@yz-c: ~/Personal_Web</text>
+<g class="r r0"><text x="44" y="112"><tspan class="p">joe@yz-c</tspan><tspan class="d">:~$</tspan></text><svg x="166" y="90" width="620" height="32"><text x="0" y="22" class="c" style="font-size:16px">whoami</text><rect class="m m0" x="0" y="0" width="70" height="32" fill="#0b0f0c"/></svg></g>
+<text class="r r1 out" x="44" y="142">Yuzhou (Joe) Chen · machine learning &amp; robotics engineer</text>
+<g class="r r2"><text x="44" y="184"><tspan class="p">joe@yz-c</tspan><tspan class="d">:~$</tspan></text><svg x="166" y="162" width="620" height="32"><text x="0" y="22" class="c" style="font-size:16px">cat focus.txt</text><rect class="m m2" x="0" y="0" width="137" height="32" fill="#0b0f0c"/></svg></g>
+<text class="r r3 out" x="44" y="214">VLA &amp; world models · reinforcement learning · agentic systems</text>
+<g class="r r4"><text x="44" y="256"><tspan class="p">joe@yz-c</tspan><tspan class="d">:~$</tspan></text><svg x="166" y="234" width="620" height="32"><text x="0" y="22" class="c" style="font-size:16px">open https://yz-c.com</text><rect class="m m4" x="0" y="0" width="215" height="32" fill="#0b0f0c"/></svg></g>
+<text class="r r5 ok" x="44" y="286">a personal site with figures you can play with</text>
+<g class="cur"><text x="44" y="328"><tspan class="p">joe@yz-c</tspan><tspan class="d">:~$</tspan></text><rect x="166" y="314" width="10" height="18" fill="#8fe3a4"/></g>
+<g transform="translate(985 0)" fill="none" stroke="#8fe3a4" stroke-linecap="round" stroke-linejoin="round">
+<path d="M-150 300H150M-150 318H150" stroke="#2f5a3b" stroke-width="1.500"/><path class="belt" d="M-150 309H150" stroke="#2f5a3b" stroke-width="7" stroke-linecap="butt"/>
+<path d="M-46 136H46L26 226H-26Z" fill="#101a13" stroke="#2f5a3b" stroke-width="2"/>
+<rect x="-25" y="88" width="50" height="36" rx="10" fill="#101a13" stroke="#2f5a3b" stroke-width="2"/><rect x="-20" y="96" width="40" height="20" rx="10" fill="#8fe3a4" stroke="none"/>
+<g fill="#0b0f0c" stroke="none"><circle cx="-9" cy="106" r="6.500"/><circle cx="9" cy="106" r="6.500"/></g><g class="eye" fill="#ffb020" stroke="none"><circle cx="-9" cy="106" r="3.200"/><circle cx="9" cy="106" r="3.200"/></g>
+<path d="M-60 296H60" stroke-width="7"/><path d="M0 292V256" stroke-width="6"/>
+<path d="M40 140L104 176L70 258" stroke-width="9"/><path d="M62 262V276M78 262V276" stroke-width="4"/>
+<g class="bob"><path d="M-9 226V240M9 226V240" stroke-width="4"/><rect x="-13" y="236" width="26" height="13" rx="2" fill="#ffb020" stroke="none"/><path d="M-5 236V249M5 236V249" stroke="#0b0f0c" stroke-width="1.500"/></g>
+<path stroke-width="9"><animate attributeName="d" dur="4s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines=".42 0 .58 1;.42 0 .58 1" values="M-40 140L-88 184L0 206;M-40 140L-82 200L0 234;M-40 140L-88 184L0 206"/></path>
+<g fill="#0b0f0c" stroke="none"><circle cx="-40" cy="140" r="4"/><circle cx="40" cy="140" r="4"/><circle cx="104" cy="176" r="4"/></g>
+</g>
+</svg>

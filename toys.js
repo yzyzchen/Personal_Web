@@ -1024,18 +1024,19 @@
     }
   }
 
-  function drawBelt(ctx, c, sim, W) {
+  // from x0, which is left of 0 when a shared world is narrower than the figure
+  function drawBelt(ctx, c, sim, W, x0 = 0) {
     const { cx } = sim, belt = sim.top + 7;
     // belt, rollers, and ticks that show it moving
     ctx.strokeStyle = c.rule; ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(0, belt + 0.5); ctx.lineTo(W, belt + 0.5);
-    ctx.moveTo(0, belt + 14.5); ctx.lineTo(W, belt + 14.5);
+    ctx.moveTo(x0, belt + 0.5); ctx.lineTo(W, belt + 0.5);
+    ctx.moveTo(x0, belt + 14.5); ctx.lineTo(W, belt + 14.5);
     const phase = sim.travel % 24;
-    for (let x = phase - 24; x < W; x += 24) { ctx.moveTo(x, belt + 1); ctx.lineTo(x - 4, belt + 6); }
+    for (let x = phase - 24 + Math.floor(x0 / 24) * 24; x < W; x += 24) { ctx.moveTo(x, belt + 1); ctx.lineTo(x - 4, belt + 6); }
     ctx.stroke();
     const spin = sim.travel / 6;
-    for (let x = ((cx % 58) + 58) % 58; x < W + 6; x += 58) {
+    for (let x = (((cx % 58) + 58) % 58) + Math.floor(x0 / 58) * 58; x < W + 6; x += 58) {
       ctx.fillStyle = c.surface;
       ctx.beginPath(); ctx.arc(x, belt + 7.5, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(x, belt + 7.5); ctx.lineTo(x + Math.cos(spin) * 5, belt + 7.5 + Math.sin(spin) * 5); ctx.stroke();
@@ -1130,7 +1131,9 @@
   function mountTeleop(figure) {
     const canvas = figure.querySelector("canvas");
     const say = hud(figure.querySelector(".toy-hud"));
-    const sim = createTeleop(3);
+    const own = createTeleop(3);
+    let sim = own;                      // or the robot everyone shares (together.js), run by a server
+    let ox = 0, oy = 0;                 // where the shared robot's world sits in this canvas
     const SCALE = 0.58;                 // the operator stands behind the line
     const drags = new Map();            // pointerId -> { side, dx, dy }
     const person = { on: 1, look: 0, L: [0, 0], R: [0, 0] };
@@ -1280,6 +1283,7 @@
 
     // with the controls taken, whichever hand the task needs follows the pointer
     function follow(now) {
+      if (sim.shared) { sim.steer(at); return; }
       if (!sim.keep) return;
       if (now - lastMove > 12000 && !drags.size) { control(false); return; }
       if (!at || drags.size) return;
@@ -1289,10 +1293,11 @@
     }
     function relabel() {
       if (!button) return;
-      button.querySelector(".dyn").textContent = tr(sim.keep ? "Hand back" : "Take over");
-      button.setAttribute("aria-pressed", sim.keep);
+      button.querySelector(".dyn").textContent = tr(own.keep ? "Hand back" : "Take over");
+      button.setAttribute("aria-pressed", own.keep);
     }
     function control(on) {
+      if (sim.shared) shared.onleave();
       at = null; lastMove = performance.now();
       sim.drive(on);
       canvas.style.cursor = "";
@@ -1300,21 +1305,41 @@
       relabel();
     }
 
+    // hand the figure over to the shared robot, or back to its own (null)
+    const shared = {
+      onleave() {},
+      swap(remote) {
+        if (!view || (remote || own) === sim) return;
+        if (own.keep) control(false);
+        drags.forEach((d) => own.release(d.side)); drags.clear();
+        sim = remote || own;
+        at = null; near = null; lastMove = performance.now();
+        canvas.style.cursor = "";
+        canvas.classList.toggle("is-driving", !!remote);
+        centre(view);
+        person.L[0] = person.R[0] = 0; posePerson(1 / 60);
+      },
+    };
+    function centre(v) { ox = sim.shared ? Math.round((v.W - sim.W) / 2) : 0; oy = sim.shared ? v.H - sim.H : 0; }
+    const spot = (e) => { const p = view.local(e); return { x: p.x - ox, y: p.y - oy }; };
+
     const view = stage(canvas, {
-      layout(v) { sim.layout(v.W, v.H); person.L[0] = person.R[0] = 0; posePerson(1 / 60); },
+      layout(v) { own.layout(v.W, v.H); centre(v); person.L[0] = person.R[0] = 0; posePerson(1 / 60); },
       pose() { for (let i = 0; i < 150; i++) { sim.step(1 / 60); posePerson(1 / 60); } },
       step(dt, now) { time += dt; follow(now); sim.step(dt); posePerson(dt); },
       draw(v) {
         const { ctx, colors: c, W } = v;
+        ctx.translate(ox, oy);
         drawPerson(ctx, c);
         drawCeilingCam(ctx, c, sim);
         drawTorso(ctx, c, sim);
-        drawBelt(ctx, c, sim, W);
+        drawBelt(ctx, c, sim, W - ox, -ox);
         drawLink(ctx, c);
         drawWork(ctx, c, sim);
         drawGuide(ctx, c);
         drawSnap(ctx, c);
-        if (sim.cheer > 0 && sim.mode === "feed") say(tr("Logged! {0} of {1} demos are yours", sim.mine, sim.done));
+        if (sim.shared) { sim.draw(ctx, W - ox); say(sim.say()); }
+        else if (sim.cheer > 0 && sim.mode === "feed") say(tr("Logged! {0} of {1} demos are yours", sim.mine, sim.done));
         else if (sim.yours) say(tr("You drive · {0}", tr(sim.guide().text)));
         else say(tr("Operator · {0} · {1} logged", tr(sim.label), sim.done));
       },
@@ -1337,11 +1362,11 @@
 
     canvas.addEventListener("pointerdown", (e) => {
       if (view.still.matches || (e.pointerType === "mouse" && e.button)) return;
-      const p = view.local(e);
+      const p = spot(e);
       lastMove = performance.now();
       if (sim.keep) {
         // a finger steers from where it lands, so it never hides the hand
-        const s = sim.guide().side || "L", h = sim.hands[s];
+        const s = sim.shared ? sim.mySide() : sim.guide().side || "L", h = sim.hands[s];
         if (e.pointerType !== "mouse") { at = { x: h.x, y: h.y, dx: h.x - p.x, dy: h.y - p.y }; canvas.setPointerCapture(e.pointerId); }
         return;
       }
@@ -1355,7 +1380,7 @@
       hover(side);
     });
     canvas.addEventListener("pointermove", (e) => {
-      const p = view.local(e), d = drags.get(e.pointerId);
+      const p = spot(e), d = drags.get(e.pointerId);
       lastMove = performance.now();
       if (sim.keep && !d) {
         if (e.pointerType === "mouse") at = p;
@@ -1375,12 +1400,12 @@
     canvas.addEventListener("pointerup", drop);
     canvas.addEventListener("pointercancel", drop);
     canvas.addEventListener("pointerleave", () => { if (sim.keep && !drags.size) lift(); else if (!drags.size) hover(null); });
-    if (button) button.addEventListener("click", () => { if (!view.still.matches) control(!sim.keep); });
+    if (button) button.addEventListener("click", () => { if (!view.still.matches) control(!own.keep); });
     document.addEventListener("langchange", relabel);
     relabel();
     canvas.addEventListener("menuitems", (e) => {
       e.detail.head = "teleop.py";
-      if (!view.still.matches) e.detail.add(tr(sim.keep ? "Hand back the controls" : "Take over the robot"), () => control(!sim.keep), "i-pad");
+      if (!view.still.matches) e.detail.add(tr(own.keep ? "Hand back the controls" : "Take over the robot"), () => control(!own.keep), "i-pad");
     });
     // a finger on an arm drags it; anywhere else it still scrolls the page
     canvas.addEventListener("touchstart", (e) => {
@@ -1388,6 +1413,7 @@
       if (sim.keep) { e.preventDefault(); return; }
       for (const t of e.changedTouches) if (pick(view.local(t), 26)) { e.preventDefault(); return; }
     }, { passive: false });
+    global.Toys.teleop = shared;
   }
 
   /* ---- 3. ask ---- */

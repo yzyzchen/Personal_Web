@@ -231,7 +231,7 @@
   }
 
   /* ---- double tap, the right-click of a touch screen ---- */
-  const TAPPABLE = "#planner, .toy:not([data-toy=like]) canvas:not(.is-driving), .portrait picture";
+  const TAPPABLE = "#planner, .toy:not([data-toy=like], [data-toy=haul]) canvas:not(.is-driving), .portrait picture";
   let down = null, tap = null, mute = 0;
   window.addEventListener("pointerdown", (e) => {
     const el = e.pointerType !== "mouse" && e.isPrimary && e.target.closest && e.target.closest(TAPPABLE);

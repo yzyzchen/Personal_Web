@@ -2,3 +2,6 @@
 *.pdf
 .DS_Store
 .wrangler/
+
+# Server code that stays off GitHub
+/private/
