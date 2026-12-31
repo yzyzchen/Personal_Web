@@ -35,7 +35,8 @@
     "MPPI, running live in your browser. The robot samples 56 rollouts over a 1.3 s horizon and follows their cost-weighted average.":
       "MPPI，正在你的浏览器里实时运行。机器人在 1.3 秒的时域内采样 56 条轨迹，并沿着按代价加权的平均轨迹前进。",
     "Move your cursor to set the goal.": "移动光标来设定目标。",
-    "Tap the figure to set the goal.": "点一下画面来设定目标。",
+    "Tap the figure to set the goal, or double-tap it to drop obstacles in the way.": "点一下画面来设定目标，双击可以在路上放障碍物。",
+    "Double-tap any figure for more to do.": "双击任意一个画面，还有更多玩法。",
     "Shown as a still frame because your system asks for reduced motion.": "你的系统开启了减弱动态效果，所以这里显示静止画面。",
     "Plan": "规划", "Sampled rollouts": "采样轨迹", "Goal": "目标",
     "Live simulation: a small robot plans its way around obstacles toward a goal by sampling many candidate paths.":

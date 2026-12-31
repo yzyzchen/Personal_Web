@@ -7,8 +7,9 @@
 
    e.detail also has x, y (client position) and head (the menu's title). An
    action may return a text, shown for a moment where the click was.
-   The browser's own menu stays on Shift + right-click, in text fields, in
-   embedded videos and on touch screens. */
+   The browser's own menu stays on Shift + right-click, in text fields and in
+   embedded videos. On a touch screen, a double tap on a figure or on the photo
+   opens the same menu as a sheet at the bottom; a long press is left alone. */
 (function () {
   "use strict";
 
@@ -28,12 +29,16 @@
   menu.hidden = true;
   menu.tabIndex = -1;
   menu.setAttribute("role", "menu");
-  document.body.append(menu);
+  const shade = make("div", "ctx-shade");      // on touch: takes the tap that closes the menu
+  const mark = make("i", "ctx-mark");          // and shows which spot the menu is about
+  shade.hidden = true;
+  shade.append(mark);
+  document.body.append(shade, menu);
 
   const rows = () => [...menu.querySelectorAll("button")];
   function close(refocus) {
     if (menu.hidden) return;
-    menu.hidden = true;
+    menu.hidden = shade.hidden = true;
     if (refocus && back && back.isConnected) back.focus({ preventScroll: true });
     back = null;
   }
@@ -48,16 +53,27 @@
     } else b.append(make("i"));
     b.append(make("span", null, label));
     b.addEventListener("click", () => { close(true); const said = fn(); if (typeof said === "string") toast(said); });
-    b.addEventListener("pointerenter", () => b.focus({ preventScroll: true }));
+    b.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") b.focus({ preventScroll: true }); });
     return b;
   }
-  function open(groups, head, x, y, byKey) {
+  function open(groups, head, x, y, byKey, sheet) {
     back = document.activeElement;
     menu.replaceChildren(make("p", "ctx-head", head));
     menu.setAttribute("aria-label", head);
     groups.filter((g) => g.length).forEach((g, i) => { if (i) { const line = make("hr"); menu.append(line); } menu.append(...g.map(row)); });
-    menu.append(make("p", "ctx-foot", tr("Shift + right-click: browser menu")));
+    if (!sheet) menu.append(make("p", "ctx-foot", tr("Shift + right-click: browser menu")));
+    menu.classList.toggle("is-sheet", !!sheet);
     menu.hidden = false;
+    menu.scrollTop = 0;
+    if (sheet) {
+      shade.hidden = false;
+      mark.style.left = x + "px"; mark.style.top = y + "px";
+      menu.style.left = menu.style.top = "";
+      menu.classList.remove("is-top");
+      menu.classList.toggle("is-top", y > menu.offsetTop - 30);      // never over the spot itself
+      menu.focus({ preventScroll: true });
+      return;
+    }
     const w = menu.offsetWidth, h = menu.offsetHeight, W = root.clientWidth, H = window.innerHeight;
     menu.style.left = Math.max(8, x + w + 8 > W ? x - w : x) + "px";
     menu.style.top = Math.max(8, Math.min(y, H - h - 8)) + "px";
@@ -180,9 +196,10 @@
     }
     return picked ? tr("Selection") : "";
   }
-  function site(add) {
+  function site(add, sheet) {
     const { x, y } = spot, now = root.dataset.style || "paper", next = STYLES[(STYLES.indexOf(now) + 1) % STYLES.length];
     if (lively()) add(tr("Send a robot here"), () => send(x, y), "i-pin");
+    if (sheet) return;                       // a phone has buttons for the rest, and little room
     if (now === "terminal") add(tr("Open the shell"), () => { const b = $(".term-open"); if (b && b.getAttribute("aria-expanded") !== "true") b.click(); });
     add(tr("Next style: {0}", tr(next[0].toUpperCase() + next.slice(1))), () => press(`#style-menu input[value=${next}]`), "i-style");
     add(root.dataset.mode === "dark" ? tr("Light mode") : tr("Dark mode"), () => press(".theme-toggle"), root.dataset.mode === "dark" ? "i-sun" : "i-moon");
@@ -197,13 +214,45 @@
     // the menu key gives no pointer position: use the focused element's
     const byKey = e.button !== 2 && !e.ctrlKey, r = el.getBoundingClientRect();
     spot = byKey && !e.clientX && !e.clientY ? { x: Math.max(8, r.left), y: Math.min(Math.max(8, r.bottom), window.innerHeight - 40) } : { x: e.clientX, y: e.clientY };
+    e.preventDefault();
+    offer(el, byKey, false);
+  });
+
+  // gather what can be done with el, at spot
+  function offer(el, byKey, sheet) {
     const own = [], shared = [], rest = [];
     const into = (list) => (label, fn, icon) => { list.push({ label, fn, icon }); };
     const detail = { x: spot.x, y: spot.y, head: "", add: into(own) };
     el.dispatchEvent(new CustomEvent("menuitems", { bubbles: true, detail }));
     const name = common({ target: el }, into(shared));
-    site(into(rest));
-    e.preventDefault();
-    open([own, shared, rest], detail.head || name || "yz-c.com", spot.x, spot.y, byKey);
-  });
+    site(into(rest), sheet);
+    open([own, shared, rest], detail.head || name || "yz-c.com", spot.x, spot.y, byKey, sheet);
+  }
+
+  /* ---- double tap, the right-click of a touch screen ---- */
+  const TAPPABLE = "#planner, .toy-stage canvas:not(.is-driving), .portrait picture";
+  let down = null, tap = null, mute = 0;
+  window.addEventListener("pointerdown", (e) => {
+    const el = e.pointerType !== "mouse" && e.isPrimary && e.target.closest && e.target.closest(TAPPABLE);
+    down = el ? { el, x: e.clientX, y: e.clientY, at: e.timeStamp } : null;
+    if (!down) tap = null;
+  }, true);
+  window.addEventListener("pointercancel", () => { down = tap = null; }, true);
+  window.addEventListener("pointerup", (e) => {
+    const d = down;
+    down = null;
+    if (!d || !e.isPrimary) return;
+    const far = (p) => Math.hypot(e.clientX - p.x, e.clientY - p.y);
+    if (far(d) > 10 || e.timeStamp - d.at > 300) { tap = null; return; }      // a drag or a press
+    if (!tap || tap.el !== d.el || e.timeStamp - tap.at > 380 || far(tap) > 30) { tap = { el: d.el, x: d.x, y: d.y, at: e.timeStamp }; return; }
+    const el = d.el, x = tap.x, y = tap.y;
+    tap = null;
+    mute = performance.now() + 400;
+    // after the figure's own handlers have seen the finger lift
+    setTimeout(() => { spot = { x, y }; offer(el, false, true); }, 0);
+  }, true);
+  // the click that follows the second tap belongs to neither the figure nor the menu
+  window.addEventListener("click", (e) => {
+    if (performance.now() < mute && e.detail) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
 })();
