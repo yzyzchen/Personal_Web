@@ -1,3 +1,4 @@
 # Keep resumes and local files out of the public site
 *.pdf
 .DS_Store
+.wrangler/

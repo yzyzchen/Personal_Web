@@ -109,6 +109,17 @@
     "guardrail: deny · this shell is read-only": "护栏：拒绝 · 这个命令行是只读的", "You would never get out. Try cat instead.": "进去就出不来了，还是用 cat 吧。",
     "{0}: command not found. Try help.": "{0}：没有这个命令，试试 help。",
 
+    /* ---- likes ---- */
+    "Enjoyed it?": "玩得开心吗？", "likes": "个赞", "Tighten a nut": "拧一颗螺母",
+    "A robot arm on a rail tightens a nut onto a plate of studs for every like.": "每收到一个赞，轨道上的机械臂就把一颗螺母拧到螺柱板上。",
+    "Every nut is a like, from you or from someone before you.": "每颗螺母都是一个赞，来自你，或者来自之前的访客。",
+    "Give as many as you want, but think first: the arm uses thread-locker, so a like never comes off.": "想点多少都行，不过先想好：机械臂用了螺纹胶，点了就拧不下来。",
+    "Offline · these only count on your screen": "连不上服务器 · 这些赞只在你的屏幕上算数", "Tightening · {0} to go": "正在拧 · 还剩 {0} 颗",
+    "Thank you! That one stays on.": "谢谢！这颗拧死了。", "Nut ready · waiting for you": "螺母已就位 · 等你来点",
+    "Tighten one nut": "拧一颗", "Tighten ten at once": "一次拧十颗", "Give this site a like": "给这个网站点个赞",
+    "tighten a nut for this site": "给这个网站拧一颗螺母", "like: the counter is not reachable": "like：连不上计数器", "+{0}. There is no unlike.": "+{0}。没有取消这一说。",
+    "unlike: permission denied. The arm used thread-locker.": "unlike：没有权限。机械臂用了螺纹胶。",
+
     /* ---- right-click menu ---- */
     "Right-click it to drop obstacles in the way.": "点右键可以在路上放障碍物。",
     "Shift + right-click: browser menu": "Shift + 右键：浏览器菜单",

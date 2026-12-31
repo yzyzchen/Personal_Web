@@ -1874,6 +1874,27 @@ html:not(.js) .toy { display: none; }
   .term-fetch pre { display: none; }
 }
 
+/* ---- Likes (like.js) ---- */
+.like { padding-bottom: clamp(64px, 10vw, 128px); }
+.like[hidden] { display: none; }
+.like .toy-stage canvas { cursor: pointer; }
+.like-count {
+  position: absolute;
+  top: 24px;
+  right: 14px;
+  padding: 4px 12px 6px;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  line-height: 1.1;
+  text-align: right;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+  pointer-events: none;
+}
+.like-count output { display: block; font-size: 2rem; font-variant-numeric: tabular-nums; color: var(--goal-ink); transform-origin: 100% 50%; }
+
 /* ---- Right-click menu (menu.js): lowered into place by a gripper ---- */
 .ctx {
   position: fixed;

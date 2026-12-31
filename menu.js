@@ -204,6 +204,7 @@
     add(tr("Next style: {0}", tr(next[0].toUpperCase() + next.slice(1))), () => press(`#style-menu input[value=${next}]`), "i-style");
     add(root.dataset.mode === "dark" ? tr("Light mode") : tr("Dark mode"), () => press(".theme-toggle"), root.dataset.mode === "dark" ? "i-sun" : "i-moon");
     add(root.lang.startsWith("zh") ? "English" : "切换到中文", () => press(".lang-toggle"));
+    if (window.Like) add(tr("Give this site a like"), () => { document.getElementById("like").scrollIntoView({ behavior: lively() ? "smooth" : "auto", block: "center" }); window.Like.press(1); }, "i-nut");
     if (window.scrollY > 600) add(tr("Back to top"), () => window.scrollTo({ top: 0, behavior: lively() ? "smooth" : "auto" }), "i-up");
   }
 
@@ -230,7 +231,7 @@
   }
 
   /* ---- double tap, the right-click of a touch screen ---- */
-  const TAPPABLE = "#planner, .toy-stage canvas:not(.is-driving), .portrait picture";
+  const TAPPABLE = "#planner, .toy:not([data-toy=like]) canvas:not(.is-driving), .portrait picture";
   let down = null, tap = null, mute = 0;
   window.addEventListener("pointerdown", (e) => {
     const el = e.pointerType !== "mouse" && e.isPrimary && e.target.closest && e.target.closest(TAPPABLE);

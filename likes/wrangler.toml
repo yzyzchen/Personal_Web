@@ -1,0 +1,10 @@
+name = "likes"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+preview_urls = false
+
+[[d1_databases]]
+binding = "DB"
+database_name = "likes"
+database_id = "d4e34f06-1284-4981-90e4-a6b9619b1e28"

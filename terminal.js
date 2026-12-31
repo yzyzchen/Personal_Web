@@ -56,6 +56,8 @@
     head.before(line);
     typing.push(line);
   }
+  const like = $("#like .section-head");
+  if (like) { const line = commandLine("./like.py"); like.before(line); typing.push(line); }
   if (lively && window.IntersectionObserver) {
     const seen = new IntersectionObserver((entries) => entries.forEach((en) => {
       if (!en.isIntersecting) return;
@@ -182,7 +184,7 @@
       const rows = [
         ["ls [projects]", "list what is here"], ["cd <section>", "go to a section"], ["cat <file>", "print a file, such as skills.txt"],
         ["grep <word>", "search the page"], ["open <n | github | linkedin | orcid>", "open a project or profile"],
-        ["run <" + Object.keys(TOYS).join(" | ") + ">", "start one of the demos"], ["knock", "knock the name to pieces"],
+        ["run <" + Object.keys(TOYS).join(" | ") + ">", "start one of the demos"], ["knock", "knock the name to pieces"], ["like [how many]", "tighten a nut for this site"],
         ["style <" + STYLES.join(" | ") + ">", "change how the page looks"], ["dark, light", "change the brightness"], ["lang <en | zh>", "change the language"],
         ["whoami, neofetch, date, history, clear, exit", "the usual"],
       ];
@@ -236,6 +238,14 @@
       if (args[0] === "teleop" && button.getAttribute("aria-pressed") === "true") return;
       setTimeout(() => button.click(), lively ? 700 : 0);
     },
+    like(args) {
+      if (!window.Like) { print(tr("like: the counter is not reachable"), "err"); return; }
+      const n = Math.min(Math.max(parseInt(args[0], 10) || 1, 1), 50);
+      window.Like.press(n);
+      $("#like").scrollIntoView({ behavior: lively ? "smooth" : "auto", block: "start" });
+      print(tr("+{0}. There is no unlike.", n), "ok");
+    },
+    unlike() { print(tr("unlike: permission denied. The arm used thread-locker."), "err"); },
     knock() {
       const h1 = $(".hero h1"), name = window.Letters && window.Letters.mount(h1, { area: ".hero" });
       window.scrollTo({ top: 0, behavior: lively ? "smooth" : "auto" });

@@ -1900,5 +1900,5 @@
     document.querySelectorAll("[data-school]").forEach(mountSchool);
   }
 
-  global.Toys = { createAssembly, createTeleop, createIndex, createGrocery, createDeform, mountAll };
+  global.Toys = { createAssembly, createTeleop, createIndex, createGrocery, createDeform, mountAll, stage };
 })(typeof window !== "undefined" ? window : globalThis);
