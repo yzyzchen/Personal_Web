@@ -1,7 +1,7 @@
 /* Small live figures for the experience entries, scaled down until each
    fits in a figure:
      assemble  a bimanual robot doing assembly-line tasks (scripted motions)
-     teach     teleoperation, logged demonstrations, behaviour cloning
+     teleop    an operator drives that robot; drag an arm to drive it yourself
      ask       BM25 retrieval over this page, a planner and a tool guardrail
      grocery   a mobile bimanual robot finding and removing expired food
      deform    point cloud, force and material in, deformed cloud out
@@ -12,6 +12,8 @@
 
   const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
   const len = (x, y) => Math.sqrt(x * x + y * y);
+  // the string in the visitor's language (i18n.js)
+  const tr = (text, ...args) => (global.I18n ? global.I18n.t(text, ...args) : text.replace(/\{(\d)\}/g, (m, i) => args[i]));
 
   function mulberry32(a) {
     return function () {
@@ -22,25 +24,24 @@
     };
   }
 
-  function gaussian(rand) {
-    let spare = null;
-    return function () {
-      if (spare !== null) { const s = spare; spare = null; return s; }
-      let u, v, s;
-      do { u = rand() * 2 - 1; v = rand() * 2 - 1; s = u * u + v * v; } while (s >= 1 || s === 0);
-      const m = Math.sqrt((-2 * Math.log(s)) / s);
-      spare = v * m;
-      return u * m;
-    };
-  }
-
   /* =========================================================
      1. Assemble: a bimanual robot on an assembly line
   ========================================================= */
+  // geometry and belt shared by the two robots at the line, px and px/s
+  const RIG = { LINK: 62, SHOULDER: 30, SHOULDER_UP: 112, PITCH: 236, V_BELT: 170, A_BELT: 520 };
+
+  function makePallet(rand, x, kind) {
+    const p = { x, kind, stop: (rand() - 0.5) * 22, done: false, held: false, on: false, ox: 0, oy: 0 };
+    if (kind === "nut") Object.assign(p, { nx: -44, ny: 4, turn: 0 });
+    if (kind === "shaft") Object.assign(p, { gx: 53, gy: 3.5, ang: Math.PI / 2, wig: 0 });
+    if (kind === "bumper") p.has = true;
+    if (kind === "fixture") p.has = false;
+    return p;
+  }
+
   function createAssembly(seed) {
     const rand = mulberry32(seed || 7);
-    const LINK = 62, SHOULDER = 30, SHOULDER_UP = 112;   // arm geometry, px
-    const PITCH = 236, V_BELT = 170, A_BELT = 520;
+    const { PITCH, V_BELT, A_BELT } = RIG;
     const ORDER = ["nut", "shaft", "bumper"];
     const ease = (u) => u * u * u * (10 - 15 * u + 6 * u * u);
 
@@ -50,15 +51,6 @@
     let steps = [], si = 0, clock = 0, from = null;
     let mode = "feed", beltV = 0, travel = 0, done = 0, cycle = 0;
     let label = "Line moving", carrying = false, active = null;
-
-    function makePallet(x, kind) {
-      const p = { x, kind, stop: (rand() - 0.5) * 22, done: false };
-      if (kind === "nut") Object.assign(p, { nx: -44, ny: 4, turn: 0, held: false });
-      if (kind === "shaft") Object.assign(p, { gx: 53, gy: 3.5, ang: Math.PI / 2, wig: 0, held: false });
-      if (kind === "bumper") p.has = true;
-      if (kind === "fixture") p.has = false;
-      return p;
-    }
 
     // what each waiting pallet carries: requests first, then the usual order;
     // a bumper is always followed by the fixture it goes onto
@@ -74,7 +66,7 @@
         if (needFixture) kind = "fixture";
         else if (queue.length) kind = queue.shift();
         else if (kind === "fixture") kind = ORDER[cycle++ % ORDER.length];
-        if (kind !== p.kind) { const stop = p.stop; Object.assign(p, makePallet(p.x, kind), { stop }); }
+        if (kind !== p.kind) { const stop = p.stop; Object.assign(p, makePallet(rand, p.x, kind), { stop }); }
         needFixture = kind === "bumper";
       }
     }
@@ -91,7 +83,7 @@
       const first = !W, shift = width / 2 - cx;
       W = width; H = height; cx = W / 2; top = H - 54;
       if (first) {
-        for (let x = cx - 70; x > -PITCH; x -= PITCH) pallets.push(makePallet(x, nextKind()));
+        for (let x = cx - 70; x > -PITCH; x -= PITCH) pallets.push(makePallet(rand, x, nextKind()));
         for (const side of ["L", "R"]) { const r = rest(side); hands[side].x = r[0]; hands[side].y = r[1]; }
       } else {
         for (const p of pallets) p.x += shift;
@@ -184,7 +176,7 @@
       }
       while (pallets.length && pallets[0].x > W + 130) pallets.shift();
       const last = pallets[pallets.length - 1];
-      if (!last || last.x > PITCH - 110) pallets.push(makePallet((last ? last.x : cx) - PITCH, nextKind()));
+      if (!last || last.x > PITCH - 110) pallets.push(makePallet(rand, (last ? last.x : cx) - PITCH, nextKind()));
     }
 
     function request(kind) {
@@ -194,7 +186,7 @@
     }
 
     return {
-      LINK, SHOULDER, SHOULDER_UP, pallets, hands,
+      pallets, hands,
       get cx() { return cx; }, get top() { return top; },
       get travel() { return travel; }, get done() { return done; },
       get label() { return label; }, get carrying() { return carrying; },
@@ -204,271 +196,332 @@
   }
 
   /* =========================================================
-     2. Teach: teleoperate, log the demos, clone the behaviour
+     2. Teleop: an operator drives the robot, or the visitor does
   ========================================================= */
-  function createTeach(seed) {
-    const rand = mulberry32(seed || 11), gauss = gaussian(rand);
-    const SIZES = [2, 32, 32, 2];
-    const NEED = 4;                // demonstrations before training
-    const TRAIN_STEPS = 700, BATCH = 48, LR = 0.004;
-    const S_IN = 160, S_OUT = 400; // px and px/s that map to 1.0
-    const V_MAX = 420, GAIN = 6, REACH = 10, TIMEOUT = 5, LOOP = 8;
+  // Nothing here is played back: parts are gripped, threaded, inserted and
+  // placed by where the hands are, so the operator can pick a task up from
+  // whatever state the visitor leaves it in.
+  function createTeleop(seed) {
+    const rand = mulberry32(seed || 3);
+    const { LINK, SHOULDER, SHOULDER_UP, PITCH } = RIG;
+    const KINDS = ["nut", "shaft", "bumper"], SIDES = ["L", "R"];
+    const FOLLOW = 13, SPEED = 640;       // how the robot tracks the command, 1/s and px/s
+    const GRAB = 13, HALF = 70;           // grip radius; half the distance between bumper grips
+    const MAGNET = 42;                    // the visitor's hand is drawn to a part from this far
+    const HANDBACK = 1.8;                 // seconds until the operator takes over again
 
-    /* ---- a small fully connected network with Adam ---- */
-    const layers = [];
-    for (let l = 0; l < SIZES.length - 1; l++) {
-      const nin = SIZES[l], nout = SIZES[l + 1];
-      layers.push({
-        nin, nout,
-        W: new Float64Array(nin * nout), b: new Float64Array(nout),
-        gW: new Float64Array(nin * nout), gb: new Float64Array(nout),
-        mW: new Float64Array(nin * nout), vW: new Float64Array(nin * nout),
-        mb: new Float64Array(nout), vb: new Float64Array(nout),
-        out: new Float64Array(nout), err: new Float64Array(nout),
-      });
-    }
-    let adamT = 0;
+    let W = 0, H = 0, cx = 0, top = 0, sy = 0;
+    const pallets = [];
+    const hands = { L: { x: 0, y: 0, grip: 0 }, R: { x: 0, y: 0, grip: 0 } };
+    const cmd = { L: { x: 0, y: 0 }, R: { x: 0, y: 0 } };   // where each hand is told to go
+    const pull = { L: null, R: null };                      // the visitor's pointers
+    const slip = { x: 0, y: 0 };                            // bumper offset left over from the grip
+    let mode = "feed", active = null, beltV = 0, travel = 0, cycle = 0;
+    let carrying = false, yours = false, touched = false, idle = 0, lead = "L";
+    let steps = null, si = 0, clock = 0, from = null;
+    let done = 0, mine = 0, cheer = 0, snap = 0, keep = false;
 
-    function initNet() {
-      for (const L of layers) {
-        const k = Math.sqrt(6 / (L.nin + L.nout));
-        for (let i = 0; i < L.W.length; i++) L.W[i] = (rand() * 2 - 1) * k;
-        L.b.fill(0); L.mW.fill(0); L.vW.fill(0); L.mb.fill(0); L.vb.fill(0);
-      }
-      adamT = 0;
-    }
+    const sign = (side) => (side === "L" ? -1 : 1);
+    const rest = (side) => [cx + sign(side) * 46, top - 66];
+    const key = (p) => (p.kind === "nut" ? "L" : p.kind === "shaft" ? "R" : null);   // null: both hands
 
-    const input = new Float64Array(2);
-    function forward(x0, x1) {
-      input[0] = x0; input[1] = x1;
-      let prev = input;
-      for (let l = 0; l < layers.length; l++) {
-        const L = layers[l], last = l === layers.length - 1;
-        for (let j = 0; j < L.nout; j++) {
-          let z = L.b[j];
-          for (let i = 0; i < L.nin; i++) z += L.W[j * L.nin + i] * prev[i];
-          L.out[j] = last ? z : Math.tanh(z);
-        }
-        prev = L.out;
-      }
-      return prev;
-    }
-
-    function backward(t0, t1) {
-      const top = layers[layers.length - 1];
-      top.err[0] = top.out[0] - t0; top.err[1] = top.out[1] - t1;
-      const loss = 0.5 * (top.err[0] * top.err[0] + top.err[1] * top.err[1]);
-      for (let l = layers.length - 1; l >= 0; l--) {
-        const L = layers[l], prev = l ? layers[l - 1].out : input;
-        if (l) layers[l - 1].err.fill(0);
-        for (let j = 0; j < L.nout; j++) {
-          const e = L.err[j];
-          L.gb[j] += e;
-          for (let i = 0; i < L.nin; i++) {
-            L.gW[j * L.nin + i] += e * prev[i];
-            if (l) layers[l - 1].err[i] += e * L.W[j * L.nin + i];
-          }
-        }
-        if (l) {
-          const P = layers[l - 1];
-          for (let i = 0; i < P.nout; i++) P.err[i] *= 1 - P.out[i] * P.out[i];
-        }
-      }
-      return loss;
-    }
-
-    function adam(p, g, m, v, scale) {
-      const b1 = 0.9, b2 = 0.999;
-      const c1 = 1 - Math.pow(b1, adamT), c2 = 1 - Math.pow(b2, adamT);
-      for (let i = 0; i < p.length; i++) {
-        const gi = g[i] * scale;
-        m[i] = b1 * m[i] + (1 - b1) * gi;
-        v[i] = b2 * v[i] + (1 - b2) * gi * gi;
-        p[i] -= (LR * (m[i] / c1)) / (Math.sqrt(v[i] / c2) + 1e-8);
-        g[i] = 0;
-      }
-    }
-
-    /* ---- the logged data ---- */
-    const dataX = [], dataY = [];  // flat pairs: offset to target, hand velocity
-    const episodes = [];           // frames logged per demonstration
-
-    // Reaching looks the same from every direction, so each sample is
-    // rotated by a random angle: a few demos cover the whole workspace.
-    function trainStep() {
-      const n = dataX.length / 2;
-      if (!n) return 0;
-      let loss = 0;
-      for (let b = 0; b < BATCH; b++) {
-        const i = Math.floor(rand() * n) * 2;
-        const a = rand() * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a);
-        forward(dataX[i] * c - dataX[i + 1] * sn, dataX[i] * sn + dataX[i + 1] * c);
-        loss += backward(dataY[i] * c - dataY[i + 1] * sn, dataY[i] * sn + dataY[i + 1] * c);
-      }
-      adamT++;
-      for (const L of layers) { adam(L.W, L.gW, L.mW, L.vW, 1 / BATCH); adam(L.b, L.gb, L.mb, L.vb, 1 / BATCH); }
-      return loss / BATCH;
-    }
-
-    /* ---- the arm and its task ---- */
-    let W = 0, Hh = 0, reach = 100;
-    const base = { x: 0, y: 0 };
-    const hand = { x: 0, y: 0, vx: 0, vy: 0 };
-    const target = { x: 0, y: 0 };
-    const cursor = { x: 0, y: 0, on: false };
-    const ghost = { t: 0, T: 1, fx: 0, fy: 0, bend: 0 };
-
-    let mode = "demo";             // demo | you | train | policy
-    let source = "demo";           // whose demonstrations the policy was trained on
-    let wait = 0, recClock = 0, runClock = 0;
-    let trainLeft = 0, loss = 0;
-    let wins = 0, tries = 0, frames = 0, epoch = 0;
-
-    function project(p) {
-      let dx = p.x - base.x, dy = Math.min(p.y - base.y, -6);
-      const d = len(dx, dy) || 1;
-      const r = clamp(d, reach * 0.28, reach * 0.97);
-      p.x = base.x + (dx / d) * r;
-      p.y = Math.min(base.y + (dy / d) * r, base.y - 6);
+    function nextKind() {
+      const last = pallets[pallets.length - 1];
+      return last && last.kind === "bumper" ? "fixture" : KINDS[cycle++ % KINDS.length];
     }
 
     function layout(width, height) {
-      const first = !W;
-      const sx = W ? width / W : 1, sy = Hh ? height / Hh : 1;
-      W = width; Hh = height;
-      base.x = W / 2; base.y = Hh - 20;
-      reach = Math.min(Hh - 44, W * 0.47);
-      if (first) { hand.x = base.x - reach * 0.35; hand.y = base.y - reach * 0.5; newTarget(); startGhost(); }
-      else { hand.x *= sx; hand.y *= sy; target.x *= sx; target.y *= sy; cursor.x *= sx; cursor.y *= sy; }
-      project(hand); project(target);
-    }
-
-    function newTarget() {
-      for (let tries = 0; tries < 40; tries++) {
-        const a = -Math.PI + 0.3 + rand() * (Math.PI - 0.6);
-        const r = reach * (0.42 + rand() * 0.5);
-        target.x = base.x + Math.cos(a) * r; target.y = base.y + Math.sin(a) * r;
-        if (len(target.x - hand.x, target.y - hand.y) > reach * 0.38) break;
+      const old = cx, first = !W;
+      W = width; H = height; top = H - 54; sy = top - SHOULDER_UP;
+      // robot and operator side by side, centred as a pair
+      sim.gap = clamp(W * 0.33, 122, 190);
+      cx = W / 2 + (sim.gap - 54) / 2;
+      if (first) {
+        for (let x = cx - 70; x > -PITCH; x -= PITCH) pallets.push(makePallet(rand, x, nextKind()));
+        for (const side of SIDES) { const r = rest(side); hands[side].x = cmd[side].x = r[0]; hands[side].y = cmd[side].y = r[1]; }
+        return;
       }
-      runClock = 0; epoch++;
+      const shift = cx - old;
+      for (const p of pallets) p.x += shift;
+      for (const side of SIDES) { hands[side].x += shift; cmd[side].x += shift; }
+      steps = null;
     }
 
-    // the stand-in operator: a smooth, slightly curved reach with a little slop
-    function startGhost() {
-      ghost.t = 0;
-      ghost.fx = cursor.on ? cursor.x : hand.x; ghost.fy = cursor.on ? cursor.y : hand.y;
-      ghost.T = 0.55 + len(target.x - ghost.fx, target.y - ghost.fy) / 520;
-      ghost.bend = (rand() - 0.5) * 0.34;
-      cursor.on = true;
-    }
-
-    function moveGhost(dt) {
-      ghost.t += dt;
-      const u = clamp(ghost.t / ghost.T, 0, 1);
-      const k = u * u * u * (10 - 15 * u + 6 * u * u);
-      const dx = target.x - ghost.fx, dy = target.y - ghost.fy;
-      const arc = Math.sin(Math.PI * k) * ghost.bend;
-      cursor.x = ghost.fx + dx * k - dy * arc;
-      cursor.y = ghost.fy + dy * k + dx * arc;
-    }
-
-    function drive(vx, vy, dt) {
-      const sp = len(vx, vy);
-      if (sp > V_MAX) { vx *= V_MAX / sp; vy *= V_MAX / sp; }
-      const ox = hand.x, oy = hand.y;
-      hand.x += vx * dt; hand.y += vy * dt;
-      project(hand);
-      hand.vx = vx; hand.vy = vy;
-      return len(hand.x - ox, hand.y - oy);
-    }
-
-    function policyAt(x, y, out) {
-      const o = forward((target.x - x) / S_IN, (target.y - y) / S_IN);
-      out[0] = o[0] * S_OUT; out[1] = o[1] * S_OUT;
+    /* ---- the operator: a plan for whatever is left of the task ---- */
+    function plan(p) {
+      const X = p.x, S = (t, L, R) => ({ t, L, R }), out = [];
+      if (p.kind === "nut") {
+        if (!p.held) out.push(S(0.5, [X - 44, top - 30], [X + 22, top - 12]), S(0.35, [X - 44, top - 12], null), S(0.25));
+        if (!p.on) out.push(S(0.55, [X, top - 68], [X + 22, top - 12]));
+        out.push(S(1.2, [X, top - 28], null), S(0.4));
+      } else if (p.kind === "shaft") {
+        if (!p.held) out.push(S(0.5, [X - 23, top - 15], [X + 53, top - 26]), S(0.35, null, [X + 53, top - 5]), S(0.25));
+        if (!p.on) out.push(S(0.75, [X - 23, top - 15], [X, top - 74]));
+        out.push(S(1, null, [X, top - 32]), S(0.4));
+      } else if (p.kind === "bumper") {
+        if (!carrying) out.push(S(0.5, [X - HALF, top - 30], [X + HALF, top - 30]), S(0.35, [X - HALF, top - 9], [X + HALF, top - 9]), S(0.25));
+        out.push(S(0.7, [X - HALF, top - 72], [X + HALF, top - 72]), S(0.3));
+      } else {
+        out.push(S(0.4, [X - HALF, top - 72], [X + HALF, top - 72]), S(0.7, [X - HALF, top - 38], [X + HALF, top - 38]), S(0.4));
+      }
       return out;
     }
 
-    function begin(next) {
-      mode = next;
-      if (next === "demo" || next === "you") {
-        source = next;
-        dataX.length = 0; dataY.length = 0; episodes.length = 0;
-        frames = 0; wait = 0; recClock = 0; wins = 0; tries = 0;
-        cursor.on = false; hand.vx = hand.vy = 0;
-        newTarget();
-        if (next === "demo") startGhost();
+    function drift(side, x, y, dt) {
+      const k = 1 - Math.exp(-6 * dt);
+      cmd[side].x += (x - cmd[side].x) * k; cmd[side].y += (y - cmd[side].y) * k;
+    }
+    function idlePose(side, dt) {
+      if (carrying) drift(side, cx + sign(side) * HALF, top - 72, dt);
+      else { const r = rest(side); drift(side, r[0], r[1], dt); }
+    }
+
+    function operate(dt) {
+      if (mode === "feed") { steps = null; for (const side of SIDES) idlePose(side, dt); return; }
+      if (!steps || si >= steps.length) { steps = plan(active); si = 0; clock = 0; from = null; }
+      const s = steps[si];
+      if (!from) from = { L: [cmd.L.x, cmd.L.y], R: [cmd.R.x, cmd.R.y] };
+      clock += dt;
+      const u = Math.min(1, clock / s.t), e = u * u * u * (10 - 15 * u + 6 * u * u);
+      for (const side of SIDES) {
+        if (!s[side]) continue;
+        cmd[side].x = from[side][0] + (s[side][0] - from[side][0]) * e;
+        cmd[side].y = from[side][1] + (s[side][1] - from[side][1]) * e;
+      }
+      if (u >= 1) { si++; clock = 0; from = null; }
+    }
+
+    // The visitor moves one hand (or two, on a touch screen); the other one helps.
+    function visit(dt) {
+      const p = mode === "work" ? active : null;
+      for (const side of SIDES) {
+        if (pull[side]) { cmd[side].x = pull[side].x; cmd[side].y = pull[side].y; continue; }
+        const other = side === "L" ? "R" : "L", o = cmd[other];
+        if (carrying) {
+          if (pull[other]) { cmd[side].x = o.x + sign(side) * 2 * HALF; cmd[side].y = o.y; }
+        } else if (!p) idlePose(side, dt);
+        else if (!key(p)) {
+          if (pull[other]) { cmd[side].x = 2 * p.x - o.x; cmd[side].y = o.y; }
+        } else if (side !== key(p)) {
+          if (side === "R") drift(side, p.x + 22, top - 12, dt); else drift(side, p.x - 23, top - 15, dt);
+        }
       }
     }
 
-    const vel = [0, 0];
+    /* ---- what the robot and the parts allow ---- */
+    // a held part must clear the block: flat over it, sloping down beside it
+    function over(x, X, near, far, high, low) {
+      const d = Math.abs(x - X);
+      return d <= near ? high : d >= far ? low : high + ((d - near) / (far - near)) * (low - high);
+    }
+    function ceiling(side, x) {
+      const p = active;
+      if (mode === "work" && p.held && !p.on && side === key(p)) {
+        return p.kind === "nut" ? over(x, p.x, 24, 44, top - 54, top - 12) : over(x, p.x, 26, 53, top - 58, top - 5);
+      }
+      return top - 5;
+    }
+    function reachable(side, g) {
+      const x0 = cx + sign(side) * SHOULDER, y0 = sy + 8;
+      const dx = g.x - x0, dy = g.y - y0, d = len(dx, dy), r = clamp(d, 24, 2 * LINK - 2);
+      if (d > 0 && r !== d) { g.x = x0 + (dx / d) * r; g.y = y0 + (dy / d) * r; }
+    }
+
+    // where a hand closes on the part that is waiting, if it still has to
+    function gripAt(side) {
+      const p = active;
+      if (mode !== "work" || p.held || carrying) return null;
+      if (p.kind === "nut" && side === "L") return [p.x - 44, top - 12];
+      if (p.kind === "shaft" && side === "R") return [p.x + 53, top - 5];
+      return p.kind === "bumper" ? [p.x + sign(side) * HALF, top - 9] : null;
+    }
+    // 0 at the edge of the magnet, 1 over its inner half
+    const draw = (d) => { const u = clamp((1 - d / MAGNET) * 2, 0, 1); return u * u * (3 - 2 * u); };
+    function magnet(side, g) {
+      const q = gripAt(side), p = active;
+      if (q) {
+        const w = draw(len(g.x - q[0], g.y - q[1]));
+        g.x += (q[0] - g.x) * w; g.y += (q[1] - g.y) * w;
+      } else if (mode === "work" && p.held && !p.on && side === key(p) && g.y > top - 84) {
+        g.x += (p.x - g.x) * draw(Math.abs(g.x - p.x) * 1.4);   // line up with the stud or the hole
+      }
+    }
+
+    const goal = { L: { x: 0, y: 0 }, R: { x: 0, y: 0 } };
+    function aim() {
+      const p = active;
+      if (carrying) {
+        // one rigid part between two hands
+        let x = (cmd.L.x + cmd.R.x) / 2, y = (cmd.L.y + cmd.R.y) / 2;
+        x = clamp(x, cx - 36, cx + 36);
+        y = clamp(y, top - 100, mode === "feed" ? top - 60 : top - 9);
+        if (mode === "work" && p.kind === "fixture") {
+          if (Math.abs(x - p.x) < (yours ? 22 : 12)) { if (y > top - 56) x = p.x; y = Math.min(y, top - 43); }
+          else y = Math.min(y, top - 54);
+        }
+        for (const side of SIDES) { goal[side].x = x + sign(side) * HALF; goal[side].y = y; }
+        return;
+      }
+      for (const side of SIDES) {
+        const g = goal[side];
+        g.x = cmd[side].x; g.y = Math.max(cmd[side].y, sy - 40);
+        if (yours) magnet(side, g);
+        if (mode === "feed") g.y = Math.min(g.y, top - 62);
+        g.y = Math.min(g.y, ceiling(side, g.x));
+        reachable(side, g);
+        if (mode === "work" && p.on && side === key(p)) {
+          g.x = p.x;
+          g.y = p.kind === "nut" ? clamp(cmd[side].y, top - 52, top - 34) : clamp(cmd[side].y, top - 60, top - 38);
+        }
+      }
+    }
+
+    function track(dt) {
+      const k = 1 - Math.exp(-FOLLOW * dt);
+      for (const side of SIDES) {
+        const h = hands[side], g = goal[side], p = active;
+        let dx = (g.x - h.x) * k, dy = (g.y - h.y) * k;
+        const d = len(dx, dy);
+        if (d > SPEED * dt) { dx *= (SPEED * dt) / d; dy *= (SPEED * dt) / d; }
+        // a thread and a tight hole both set their own pace
+        if (mode === "work" && p.on && side === key(p)) { const v = (p.kind === "nut" ? 24 : 40) * dt; dy = clamp(dy, -v, v); }
+        h.x += dx; h.y += dy;
+        if (!carrying) h.y = Math.min(h.y, ceiling(side, h.x));
+      }
+    }
+
+    /* ---- contact ---- */
+    const near = (h, x, y) => len(h.x - x, h.y - y) < GRAB;
+    function finish(p) {
+      p.done = true; p.held = false; mode = "feed"; steps = null;
+      if (p.kind === "bumper") return;          // half a task: the fixture comes next
+      done++;
+      if (touched) { mine++; cheer = 1.5; }
+      touched = yours;
+    }
+
+    function contact(dt) {
+      const p = active, k = Math.exp(-12 * dt);
+      slip.x *= k; slip.y *= k;
+      if (mode !== "work") return;
+      p.ox *= k; p.oy *= k;
+      const { L, R } = hands, X = p.x;
+      if (p.kind === "nut") {
+        if (!p.held) { if (near(L, X - 44, top - 12)) { p.held = true; snap = 1; p.ox = X - 44 - L.x; p.oy = top - 12 - L.y; } return; }
+        if (!p.on) { if (Math.abs(L.x - X) < 9 && L.y > top - 57 && cmd.L.y > top - 56) p.on = true; return; }
+        p.turn = clamp((L.y - (top - 52)) / 18, 0, 1) * 5 * Math.PI;
+        if (cmd.L.y < top - 78 && L.y < top - 51) { p.on = false; return; }
+        if (L.y > top - 34.8) { p.nx = 0; p.ny = 26; p.on = false; finish(p); }
+      } else if (p.kind === "shaft") {
+        if (!p.held) { if (near(R, X + 53, top - 5)) { p.held = true; snap = 1; p.ox = X + 53 - R.x; p.oy = top - 5 - R.y; } return; }
+        // it swings upright as it leaves the pallet
+        const q = p.on ? 1 : clamp((top - 5 - R.y) / 45, 0, 1);
+        p.ang = (1 - q * q * (3 - 2 * q)) * Math.PI / 2;
+        if (!p.on) { if (Math.abs(R.x - X) < 7 && R.y > top - 62 && cmd.R.y > top - 62) p.on = true; return; }
+        p.wig = Math.sin(R.y * 0.9) * clamp((top - 38 - R.y) / 22, 0, 1) * 1.4;
+        if (cmd.R.y < top - 86 && R.y < top - 59) { p.on = false; p.wig = 0; return; }
+        if (R.y > top - 38.8) { Object.assign(p, { gx: 0, gy: 38, ang: 0, wig: 0, on: false }); finish(p); }
+      } else if (p.kind === "bumper") {
+        if (!carrying && near(L, X - HALF, top - 9) && near(R, X + HALF, top - 9)) {
+          carrying = true; snap = 1; p.has = false;
+          slip.x = X - (L.x + R.x) / 2; slip.y = top - 9 - (L.y + R.y) / 2;
+        }
+        if (carrying && (L.y + R.y) / 2 < top - 59) finish(p);
+      } else if (carrying && (L.y + R.y) / 2 > top - 44.5 && Math.abs((L.x + R.x) / 2 - X) < 2) {
+        carrying = false; p.has = true; finish(p);
+      }
+    }
+
+    function feed(dt) {
+      active = pallets.find((p) => !p.done) || null;
+      // the line waits until both hands are clear of it
+      const clear = Math.max(hands.L.y, hands.R.y) < top - 50;
+      const dist = active ? cx + active.stop - active.x : PITCH;
+      const want = clear ? Math.min(RIG.V_BELT, Math.sqrt(2 * RIG.A_BELT * Math.max(dist, 0))) : 0;
+      beltV += clamp(want - beltV, -RIG.A_BELT * 2 * dt, RIG.A_BELT * dt);
+      const move = Math.min(beltV * dt, Math.max(dist, 0));
+      for (const p of pallets) p.x += move;
+      travel += move;
+      if (active && dist - move < 0.4) { beltV = 0; mode = "work"; steps = null; }
+      while (pallets.length && pallets[0].x > W + 130) pallets.shift();
+      const last = pallets[pallets.length - 1];
+      if (!last || last.x > PITCH - 110) pallets.push(makePallet(rand, (last ? last.x : cx) - PITCH, nextKind()));
+    }
+
     function step(dt) {
       if (!(dt > 0) || !W) return;
-      if (mode === "train") {
-        for (let i = 0; i < 9 && trainLeft > 0; i++, trainLeft--) {
-          const l = trainStep();
-          loss = loss ? loss * 0.94 + l * 0.06 : l;
-        }
-        hand.vx = hand.vy = 0;
-        if (trainLeft <= 0) { mode = "policy"; wins = 0; tries = 0; wait = 0.3; newTarget(); }
-        return;
+      cheer = Math.max(0, cheer - dt); snap = Math.max(0, snap - dt * 2.6);
+      if (yours) {
+        idle = pull.L || pull.R ? 0 : idle + dt;
+        if (!keep && idle > HANDBACK) { yours = touched = false; steps = null; }
       }
-      if (wait > 0) {
-        wait -= dt; hand.vx = hand.vy = 0;
-        if (wait <= 0 && mode === "demo") startGhost();
-        return;
-      }
-      if (mode === "policy") {
-        policyAt(hand.x, hand.y, vel);
-        drive(vel[0], vel[1], dt);
-        runClock += dt;
-        const hit = len(target.x - hand.x, target.y - hand.y) < REACH;
-        if (hit || runClock > TIMEOUT) {
-          tries++; if (hit) wins++;
-          if (source === "demo" && tries >= LOOP) { begin("demo"); return; }
-          newTarget(); wait = 0.35;
-        }
-        return;
-      }
-      // teleoperation: the hand chases the operator's cursor, every frame is logged
-      if (mode === "demo") moveGhost(dt);
-      if (!cursor.on) return;
-      const moved = drive((cursor.x - hand.x) * GAIN, (cursor.y - hand.y) * GAIN, dt);
-      const dist = len(target.x - hand.x, target.y - hand.y);
-      recClock += dt;
-      while (recClock >= 1 / 30) {
-        recClock -= 1 / 30;
-        // skip frames where the operator is just hovering away from the target
-        if (moved / dt > 14 || dist < 30) {
-          dataX.push((target.x - hand.x) / S_IN, (target.y - hand.y) / S_IN);
-          dataY.push(hand.vx / S_OUT, hand.vy / S_OUT);
-          frames++;
-        }
-      }
-      if (dist < REACH) {
-        episodes.push(frames);
-        if (episodes.length >= NEED) { initNet(); mode = "train"; trainLeft = TRAIN_STEPS; loss = 0; }
-        else { newTarget(); wait = 0.35; }
+      if (yours) visit(dt); else operate(dt);
+      aim(); track(dt); contact(dt);
+      if (mode === "feed") feed(dt);
+      const p = active;
+      for (const side of SIDES) {
+        const h = hands[side];
+        let on = carrying;
+        if (mode === "work" && p.held) on = side === key(p) || near(h, p.x + (side === "R" ? 22 : -23), top - (side === "R" ? 12 : 15));
+        h.grip += ((on ? 1 : 0) - h.grip) * (1 - Math.exp(-16 * dt));
       }
     }
 
-    function point(x, y) {
-      cursor.x = x; cursor.y = y; cursor.on = true;
+    /* ---- the visitor ---- */
+    function grab(side, x, y) { pull[side] = { x, y }; lead = side; yours = true; touched = true; idle = 0; steps = null; }
+    function move(side, x, y) { if (pull[side]) { pull[side].x = x; pull[side].y = y; } }
+    function release(side) {
+      if (!pull[side]) return;
+      pull[side] = null;
+      // forget any command the arm could not follow
+      for (const s of SIDES) if (!pull[s]) { cmd[s].x = hands[s].x; cmd[s].y = hands[s].y; }
     }
 
-    initNet();
-    return {
-      NEED, base, hand, target, cursor, episodes,
-      get mode() { return mode; },
-      get source() { return source; },
-      get reach() { return reach; },
-      get frames() { return frames; },
-      get loss() { return loss; },
-      get wins() { return wins; },
-      get tries() { return tries; },
-      get epoch() { return epoch; },
-      get progress() { return 1 - trainLeft / TRAIN_STEPS; },
-      layout, step, begin, point, policyAt,
+    // take the controls and keep them, or give them back
+    function drive(on) {
+      keep = on; idle = 0; steps = null;
+      if (on) { yours = touched = true; return; }
+      for (const side of SIDES) release(side);
+      yours = touched = false;
+    }
+
+    // the next thing to do: which hand, where to, and in words
+    function guide() {
+      if (mode !== "work") return { text: carrying ? "hold it for the fixture" : "next part on its way" };
+      const p = active, X = p.x;
+      if (p.kind === "nut") {
+        if (!p.held) return { side: "L", x: X - 44, y: top - 12, text: "drag the hand to the nut" };
+        if (!p.on) return { side: "L", x: X, y: top - 58, text: "bring the nut over the stud" };
+        return { side: "L", x: X, y: top - 34, text: "pull down to tighten" };
+      }
+      if (p.kind === "shaft") {
+        if (!p.held) return { side: "R", x: X + 53, y: top - 5, text: "drag the hand to the shaft" };
+        if (!p.on) return { side: "R", x: X, y: top - 62, text: "line it up with the hole" };
+        return { side: "R", x: X, y: top - 38, text: "push it in" };
+      }
+      const s = sign(lead) * HALF;
+      if (p.kind === "bumper") {
+        if (!carrying) return { side: lead, x: X + s, y: top - 9, text: "drag a hand to the bumper" };
+        return { side: lead, x: X + s, y: top - 66, text: "lift it" };
+      }
+      return { side: lead, x: X + s, y: top - 43, text: "lower it onto the posts" };
+    }
+
+    function label() {
+      if (mode !== "work") return carrying ? "holding the bumper" : "line moving";
+      return { nut: "tightening a nut", shaft: "inserting a shaft", bumper: "lifting the bumper", fixture: "placing the bumper" }[active.kind];
+    }
+
+    const sim = {
+      pallets, hands, cmd, pull, slip, gap: 0,
+      get cx() { return cx; }, get top() { return top; },
+      get travel() { return travel; }, get done() { return done; }, get mine() { return mine; },
+      get carrying() { return carrying; }, get mode() { return mode; }, get active() { return active; },
+      get yours() { return yours; }, get keep() { return keep; }, get cheer() { return cheer; }, get snap() { return snap; },
+      get label() { return label(); }, guide,
+      MAGNET, gripAt, layout, step, grab, move, release, drive,
     };
+    return sim;
   }
 
   /* =========================================================
@@ -477,6 +530,10 @@
   const STOP = new Set("a an and are as at be by for from has have how i in is it its me my of on or show that the their them this to was what where which who with you your about any all do does did can find tell give list".split(" "));
   const WRITE_WORDS = /\b(delete|remove|erase|drop|wipe|edit|change|rewrite|replace|update|modify|add|insert|create|send|email|post|publish|upload|buy|pay|run|execute|install|deploy|shut|hack|overwrite|rename)\b/;
   const FIGURE_WORDS = new Set(["figure", "fig", "image", "picture", "photo", "plot", "video", "clip", "gif", "demo", "render"]);
+  const CJK = /[\u4e00-\u9fff]/;
+  const STOP_ZH = /有没有|有哪些|哪些|哪个|什么|关于|有关|给我|帮我|看看|查找|搜索|一下|页面|所有|这个|那个|[请的了吗呢是在有我你和与把用]/g;
+  const WRITE_ZH = /删除|删掉|移除|清空|修改|编辑|更改|改成|改写|替换|更新|添加|新增|插入|创建|发送|发布|上传|购买|付款|执行|安装|关闭|重命名/;
+  const FIGURE_ZH = /图片|照片|视频|动图|插图|演示|的图/g;
   const ALLOWED = new Set(["search_text", "search_figures"]);
 
   function tokens(text) {
@@ -484,6 +541,11 @@
     for (const raw of text.toLowerCase().split(/[^a-z0-9]+/)) {
       if (!raw || STOP.has(raw)) continue;
       out.push(raw.length > 3 && raw.endsWith("s") && !raw.endsWith("ss") ? raw.slice(0, -1) : raw);
+    }
+    // Chinese has no spaces, so it is indexed by overlapping pairs of characters
+    for (const run of text.replace(STOP_ZH, " ").split(/[^\u4e00-\u9fff]+/)) {
+      if (run.length === 1) out.push(run);
+      for (let i = 0; i + 1 < run.length; i++) out.push(run.slice(i, i + 2));
     }
     return out;
   }
@@ -536,7 +598,12 @@
     function plan(query) {
       const q = query.trim();
       const lower = q.toLowerCase();
-      if (WRITE_WORDS.test(lower)) return [{ tool: "edit_page", arg: q }];
+      if (WRITE_WORDS.test(lower) || WRITE_ZH.test(q)) return [{ tool: "edit_page", arg: q }];
+      if (CJK.test(q)) {
+        const topic = q.replace(FIGURE_ZH, " ").replace(STOP_ZH, " ").replace(/\s+/g, " ").trim() || q;
+        if (q.search(FIGURE_ZH) >= 0) return [{ tool: "search_figures", arg: topic }];
+        return [{ tool: "search_text", arg: q }, { tool: "search_figures", arg: q }];
+      }
       const words = lower.split(/[^a-z0-9]+/).filter(Boolean);
       const wantsFigures = words.some((w) => FIGURE_WORDS.has(w) || FIGURE_WORDS.has(w.replace(/s$/, "")));
       const rest = words.filter((w) => !STOP.has(w) && !FIGURE_WORDS.has(w) && !FIGURE_WORDS.has(w.replace(/s$/, ""))).join(" ") || q;
@@ -845,8 +912,10 @@
     document.addEventListener("visibilitychange", wake);
     still.addEventListener("change", () => { if (still.matches) { if (hooks.pose) hooks.pose(view); paint(performance.now()); } else wake(); });
     const recolor = () => { if (view.W) { readColors(); paint(performance.now()); } };
-    new MutationObserver(recolor).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    new MutationObserver(recolor).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-style", "data-mode"] });
     global.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", recolor);
+
+    document.addEventListener("langchange", () => { if (view.W) paint(performance.now()); });
 
     view.local = (e) => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
     view.repaint = () => paint(performance.now());
@@ -866,72 +935,170 @@
     return [sx + Math.cos(a) * L, sy + Math.sin(a) * L];
   }
 
+  function toSegment(p, ax, ay, bx, by) {
+    const dx = bx - ax, dy = by - ay, u = clamp(((p.x - ax) * dx + (p.y - ay) * dy) / (dx * dx + dy * dy || 1), 0, 1);
+    return len(p.x - ax - dx * u, p.y - ay - dy * u);
+  }
+
+  /* ---- the robot and its line, shared by assemble and teleop ---- */
+  function gripper(ctx, c, h) {
+    const open = 6 - 2.5 * h.grip;
+    ctx.fillStyle = c.ink;
+    ctx.beginPath(); ctx.roundRect(h.x - 8, h.y - 9, 16, 5, 2); ctx.fill();
+    ctx.strokeStyle = c.ink; ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(h.x - open, h.y - 6); ctx.lineTo(h.x - open, h.y + 3);
+    ctx.moveTo(h.x + open, h.y - 6); ctx.lineTo(h.x + open, h.y + 3);
+    ctx.stroke();
+  }
+
+  function bumper(ctx, c, x, y, tilt) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(tilt);
+    ctx.strokeStyle = c.goal; ctx.lineWidth = 9;
+    ctx.beginPath(); ctx.moveTo(-84, 7); ctx.quadraticCurveTo(-78, 0, -60, 0); ctx.lineTo(60, 0); ctx.quadraticCurveTo(78, 0, 84, 7); ctx.stroke();
+    ctx.strokeStyle = c.path; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(-58, 0.5); ctx.lineTo(58, 0.5); ctx.stroke();
+    ctx.restore();
+  }
+
+  function part(ctx, c, p, top) {
+    const X = p.x;
+    ctx.fillStyle = c.ink;
+    ctx.beginPath(); ctx.roundRect(X - 60, top, 120, 7, 2); ctx.fill();
+    ctx.fillStyle = c.surface; ctx.strokeStyle = c.ink; ctx.lineWidth = 1.5;
+    if (p.kind === "nut") {
+      ctx.beginPath(); ctx.rect(X - 16, top - 22, 32, 22); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = c.ink; ctx.fillRect(X - 2, top - 44, 4, 22);
+    } else if (p.kind === "shaft") {
+      ctx.beginPath();
+      ctx.moveTo(X - 18, top); ctx.lineTo(X - 18, top - 30); ctx.lineTo(X - 5, top - 30); ctx.lineTo(X - 5, top - 10);
+      ctx.lineTo(X + 5, top - 10); ctx.lineTo(X + 5, top - 30); ctx.lineTo(X + 18, top - 30); ctx.lineTo(X + 18, top);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else if (p.kind === "fixture") {
+      ctx.fillStyle = c.ink;
+      for (const s of [-1, 1]) { ctx.fillRect(X + s * 50 - 2, top - 34, 4, 34); ctx.fillRect(X + s * 50 - 6, top - 35, 12, 2.5); }
+    }
+  }
+
+  function loose(ctx, c, p, sim) {
+    const { hands, top } = sim;
+    if (p.kind === "nut") {
+      const x = p.held ? hands.L.x + p.ox : p.x + p.nx, y = p.held ? hands.L.y + p.oy + 8 : top - p.ny;
+      ctx.fillStyle = c.goal; ctx.beginPath(); ctx.roundRect(x - 7.5, y - 4, 15, 8, 1.5); ctx.fill();
+      ctx.strokeStyle = c.path; ctx.lineWidth = 1; ctx.beginPath();
+      for (let k = 0; k < 6; k++) {
+        const a = p.turn + (k * Math.PI) / 3;
+        if (Math.sin(a) > 0.15) { const fx = x + Math.cos(a) * 7; ctx.moveTo(fx, y - 4); ctx.lineTo(fx, y + 4); }
+      }
+      ctx.stroke();
+    } else if (p.kind === "shaft") {
+      const gx = (p.held ? hands.R.x + p.ox : p.x + p.gx) + p.wig, gy = p.held ? hands.R.y + p.oy : top - p.gy;
+      const ux = Math.sin(p.ang), uy = -Math.cos(p.ang);
+      ctx.strokeStyle = c.goal; ctx.lineWidth = 7; ctx.lineCap = "butt";
+      ctx.beginPath(); ctx.moveTo(gx + ux * 12, gy + uy * 12); ctx.lineTo(gx - ux * 28, gy - uy * 28); ctx.stroke();
+      ctx.lineCap = "round";
+    } else if (p.has) {
+      bumper(ctx, c, p.x, top - (p.kind === "fixture" ? 39 : 5), 0);
+    }
+  }
+
+  function drawTorso(ctx, c, sim) {
+    const { cx } = sim, sy = sim.top - RIG.SHOULDER_UP;
+    // the robot's body, behind the line
+    ctx.fillStyle = c.surface; ctx.strokeStyle = c.rule; ctx.lineWidth = 1.25;
+    ctx.beginPath();
+    ctx.moveTo(cx - RIG.SHOULDER - 6, sy - 9); ctx.lineTo(cx + RIG.SHOULDER + 6, sy - 9);
+    ctx.lineTo(cx + 19, sy + 62); ctx.lineTo(cx - 19, sy + 62); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(cx - 5, sy - 16, 10, 8, 1); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(cx - 15, sy - 38, 30, 23, 7); ctx.fill(); ctx.stroke();
+    // the head is a stereo camera; its lenses follow the lower hand, the one at work
+    const { L, R } = sim.hands, h = L.y > R.y ? L : R, hy = sy - 27;
+    const a = Math.atan2(h.y - hy, h.x - cx);
+    ctx.fillStyle = c.goal; ctx.globalAlpha = 0.07;
+    ctx.beginPath(); ctx.moveTo(cx - 8, hy + 6); ctx.lineTo(cx - 62, sim.top); ctx.lineTo(cx + 62, sim.top); ctx.lineTo(cx + 8, hy + 6); ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = c.ink; ctx.beginPath(); ctx.roundRect(cx - 13, hy - 6.5, 26, 13, 6.5); ctx.fill();
+    for (const s of [-1, 1]) {
+      ctx.fillStyle = c.surface; ctx.beginPath(); ctx.arc(cx + s * 6, hy, 4.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = c.goal; ctx.beginPath(); ctx.arc(cx + s * 6 + Math.cos(a) * 1.5, hy + Math.sin(a) * 1.5, 2.2, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  function drawBelt(ctx, c, sim, W) {
+    const { cx } = sim, belt = sim.top + 7;
+    // belt, rollers, and ticks that show it moving
+    ctx.strokeStyle = c.rule; ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, belt + 0.5); ctx.lineTo(W, belt + 0.5);
+    ctx.moveTo(0, belt + 14.5); ctx.lineTo(W, belt + 14.5);
+    const phase = sim.travel % 24;
+    for (let x = phase - 24; x < W; x += 24) { ctx.moveTo(x, belt + 1); ctx.lineTo(x - 4, belt + 6); }
+    ctx.stroke();
+    const spin = sim.travel / 6;
+    for (let x = ((cx % 58) + 58) % 58; x < W + 6; x += 58) {
+      ctx.fillStyle = c.surface;
+      ctx.beginPath(); ctx.arc(x, belt + 7.5, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x, belt + 7.5); ctx.lineTo(x + Math.cos(spin) * 5, belt + 7.5 + Math.sin(spin) * 5); ctx.stroke();
+    }
+  }
+
+  // a camera hung from the ceiling, looking down at the station
+  function drawCeilingCam(ctx, c, sim) {
+    const x = sim.cx + 96, y = 34, tx = sim.cx, ty = sim.top - 14, a = Math.atan2(ty - y, tx - x);
+    ctx.fillStyle = c.goal; ctx.globalAlpha = 0.09;
+    ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * 10, y + Math.sin(a) * 10); ctx.lineTo(sim.cx - 74, sim.top); ctx.lineTo(sim.cx + 66, sim.top); ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = c.ink; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(x - 9, 1); ctx.lineTo(x + 9, 1); ctx.moveTo(x, 1); ctx.lineTo(x, y - 4); ctx.stroke();
+    ctx.save(); ctx.translate(x, y); ctx.rotate(a);
+    ctx.fillStyle = c.ink; ctx.beginPath(); ctx.roundRect(-10, -6, 18, 12, 3); ctx.fill();
+    ctx.beginPath(); ctx.rect(7, -4, 5, 8); ctx.fill();
+    ctx.fillStyle = c.goal; ctx.beginPath(); ctx.arc(-5, 0, 2, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  // a small camera on each wrist, looking past the fingers
+  function drawWristCam(ctx, c, h, out) {
+    const x = h.x + out * 13, y = h.y - 11;
+    ctx.fillStyle = c.goal; ctx.globalAlpha = 0.16;
+    ctx.beginPath(); ctx.moveTo(x, y + 5); ctx.lineTo(h.x - out * 15, h.y + 24); ctx.lineTo(h.x + out * 17, h.y + 24); ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(out * 0.3);
+    ctx.fillStyle = c.ink; ctx.strokeStyle = c.surface; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.roundRect(-4.5, -6, 9, 10, 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = c.goal; ctx.beginPath(); ctx.arc(0, 1, 2, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  // pallets, parts and the two arms
+  function drawWork(ctx, c, sim) {
+    const { cx, top, hands } = sim, sy = top - RIG.SHOULDER_UP;
+    for (const p of sim.pallets) part(ctx, c, p, top);
+    for (const p of sim.pallets) if (!p.held) loose(ctx, c, p, sim);
+
+    // arms in front
+    for (const side of ["L", "R"]) {
+      const h = hands[side], sx = cx + (side === "L" ? -1 : 1) * RIG.SHOULDER;
+      const [ex, ey] = elbow(sx, sy, h.x, h.y - 8, RIG.LINK, side === "L" ? 1 : -1);
+      ctx.strokeStyle = c.ink; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.lineTo(h.x, h.y - 8); ctx.stroke();
+      ctx.fillStyle = c.bg;
+      for (const [x, y] of [[sx, sy], [ex, ey]]) { ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI * 2); ctx.fill(); }
+    }
+    for (const p of sim.pallets) if (p.held) loose(ctx, c, p, sim);
+    if (sim.carrying) {
+      const slip = sim.slip || { x: 0, y: 0 };
+      bumper(ctx, c, (hands.L.x + hands.R.x) / 2 + slip.x, (hands.L.y + hands.R.y) / 2 + 4 + slip.y, Math.atan2(hands.R.y - hands.L.y, hands.R.x - hands.L.x));
+    }
+    drawWristCam(ctx, c, hands.L, -1); drawWristCam(ctx, c, hands.R, 1);
+    gripper(ctx, c, hands.L); gripper(ctx, c, hands.R);
+  }
+
   /* ---- 1. assemble ---- */
   function mountAssembly(figure) {
     const canvas = figure.querySelector("canvas");
     const say = hud(figure.querySelector(".toy-hud"));
     const sim = createAssembly(7);
-
-    function gripper(ctx, c, h) {
-      const open = 6 - 2.5 * h.grip;
-      ctx.fillStyle = c.ink;
-      ctx.beginPath(); ctx.roundRect(h.x - 8, h.y - 9, 16, 5, 2); ctx.fill();
-      ctx.strokeStyle = c.ink; ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.moveTo(h.x - open, h.y - 6); ctx.lineTo(h.x - open, h.y + 3);
-      ctx.moveTo(h.x + open, h.y - 6); ctx.lineTo(h.x + open, h.y + 3);
-      ctx.stroke();
-    }
-
-    function bumper(ctx, c, x, y, tilt) {
-      ctx.save(); ctx.translate(x, y); ctx.rotate(tilt);
-      ctx.strokeStyle = c.goal; ctx.lineWidth = 9;
-      ctx.beginPath(); ctx.moveTo(-84, 7); ctx.quadraticCurveTo(-78, 0, -60, 0); ctx.lineTo(60, 0); ctx.quadraticCurveTo(78, 0, 84, 7); ctx.stroke();
-      ctx.strokeStyle = c.path; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(-58, 0.5); ctx.lineTo(58, 0.5); ctx.stroke();
-      ctx.restore();
-    }
-
-    function part(ctx, c, p, top) {
-      const X = p.x;
-      ctx.fillStyle = c.ink;
-      ctx.beginPath(); ctx.roundRect(X - 60, top, 120, 7, 2); ctx.fill();
-      ctx.fillStyle = c.surface; ctx.strokeStyle = c.ink; ctx.lineWidth = 1.5;
-      if (p.kind === "nut") {
-        ctx.beginPath(); ctx.rect(X - 16, top - 22, 32, 22); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = c.ink; ctx.fillRect(X - 2, top - 44, 4, 22);
-      } else if (p.kind === "shaft") {
-        ctx.beginPath();
-        ctx.moveTo(X - 18, top); ctx.lineTo(X - 18, top - 30); ctx.lineTo(X - 5, top - 30); ctx.lineTo(X - 5, top - 10);
-        ctx.lineTo(X + 5, top - 10); ctx.lineTo(X + 5, top - 30); ctx.lineTo(X + 18, top - 30); ctx.lineTo(X + 18, top);
-        ctx.closePath(); ctx.fill(); ctx.stroke();
-      } else if (p.kind === "fixture") {
-        ctx.fillStyle = c.ink;
-        for (const s of [-1, 1]) { ctx.fillRect(X + s * 50 - 2, top - 34, 4, 34); ctx.fillRect(X + s * 50 - 6, top - 35, 12, 2.5); }
-      }
-    }
-
-    function loose(ctx, c, p, top) {
-      const { hands } = sim;
-      if (p.kind === "nut") {
-        const x = p.held ? hands.L.x : p.x + p.nx, y = p.held ? hands.L.y + 8 : top - p.ny;
-        ctx.fillStyle = c.goal; ctx.beginPath(); ctx.roundRect(x - 7.5, y - 4, 15, 8, 1.5); ctx.fill();
-        ctx.strokeStyle = c.path; ctx.lineWidth = 1; ctx.beginPath();
-        for (let k = 0; k < 6; k++) {
-          const a = p.turn + (k * Math.PI) / 3;
-          if (Math.sin(a) > 0.15) { const fx = x + Math.cos(a) * 7; ctx.moveTo(fx, y - 4); ctx.lineTo(fx, y + 4); }
-        }
-        ctx.stroke();
-      } else if (p.kind === "shaft") {
-        const gx = (p.held ? hands.R.x : p.x + p.gx) + p.wig, gy = p.held ? hands.R.y : top - p.gy;
-        const ux = Math.sin(p.ang), uy = -Math.cos(p.ang);
-        ctx.strokeStyle = c.goal; ctx.lineWidth = 7; ctx.lineCap = "butt";
-        ctx.beginPath(); ctx.moveTo(gx + ux * 12, gy + uy * 12); ctx.lineTo(gx - ux * 28, gy - uy * 28); ctx.stroke();
-        ctx.lineCap = "round";
-      } else if (p.has) {
-        bumper(ctx, c, p.x, top - (p.kind === "fixture" ? 39 : 5), 0);
-      }
-    }
 
     const view = stage(canvas, {
       layout(v) { sim.layout(v.W, v.H); },
@@ -939,52 +1106,11 @@
       step(dt) { sim.step(dt); },
       draw(v) {
         const { ctx, colors: c, W } = v;
-        const { cx, top, hands, LINK } = sim;
-        const sy = top - sim.SHOULDER_UP, belt = top + 7;
-
-        // the robot's body, behind the line
-        ctx.fillStyle = c.surface; ctx.strokeStyle = c.rule; ctx.lineWidth = 1.25;
-        ctx.beginPath();
-        ctx.moveTo(cx - sim.SHOULDER - 6, sy - 9); ctx.lineTo(cx + sim.SHOULDER + 6, sy - 9);
-        ctx.lineTo(cx + 19, sy + 62); ctx.lineTo(cx - 19, sy + 62); ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.beginPath(); ctx.roundRect(cx - 5, sy - 16, 10, 8, 1); ctx.fill(); ctx.stroke();
-        ctx.beginPath(); ctx.roundRect(cx - 15, sy - 38, 30, 23, 7); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = c.ink; ctx.beginPath(); ctx.roundRect(cx - 9, sy - 30, 18, 5, 2.5); ctx.fill();
-
-        // the line: belt, rollers, and ticks that show it moving
-        ctx.strokeStyle = c.rule; ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(0, belt + 0.5); ctx.lineTo(W, belt + 0.5);
-        ctx.moveTo(0, belt + 14.5); ctx.lineTo(W, belt + 14.5);
-        const phase = sim.travel % 24;
-        for (let x = phase - 24; x < W; x += 24) { ctx.moveTo(x, belt + 1); ctx.lineTo(x - 4, belt + 6); }
-        ctx.stroke();
-        const spin = sim.travel / 6;
-        for (let x = ((cx % 58) + 58) % 58; x < W + 6; x += 58) {
-          ctx.fillStyle = c.surface;
-          ctx.beginPath(); ctx.arc(x, belt + 7.5, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-          ctx.beginPath(); ctx.moveTo(x, belt + 7.5); ctx.lineTo(x + Math.cos(spin) * 5, belt + 7.5 + Math.sin(spin) * 5); ctx.stroke();
-        }
-
-        for (const p of sim.pallets) part(ctx, c, p, top);
-        for (const p of sim.pallets) if (!p.held) loose(ctx, c, p, top);
-
-        // arms in front
-        for (const side of ["L", "R"]) {
-          const h = hands[side], sx = cx + (side === "L" ? -1 : 1) * sim.SHOULDER;
-          const [ex, ey] = elbow(sx, sy, h.x, h.y - 8, LINK, side === "L" ? 1 : -1);
-          ctx.strokeStyle = c.ink; ctx.lineWidth = 6;
-          ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.lineTo(h.x, h.y - 8); ctx.stroke();
-          ctx.fillStyle = c.bg;
-          for (const [x, y] of [[sx, sy], [ex, ey]]) { ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI * 2); ctx.fill(); }
-        }
-        for (const p of sim.pallets) if (p.held) loose(ctx, c, p, top);
-        if (sim.carrying) {
-          bumper(ctx, c, (hands.L.x + hands.R.x) / 2, (hands.L.y + hands.R.y) / 2 + 4, Math.atan2(hands.R.y - hands.L.y, hands.R.x - hands.L.x));
-        }
-        gripper(ctx, c, hands.L); gripper(ctx, c, hands.R);
-
-        say(`${sim.label} · ${sim.done} done`);
+        drawCeilingCam(ctx, c, sim);
+        drawTorso(ctx, c, sim);
+        drawBelt(ctx, c, sim, W);
+        drawWork(ctx, c, sim);
+        say(tr("{0} · {1} done", tr(sim.label), sim.done));
       },
     });
     if (!view) return;
@@ -993,152 +1119,264 @@
     });
   }
 
-  /* ---- 2. teach ---- */
-  function mountTeach(figure) {
+  /* ---- 2. teleop ---- */
+  function mountTeleop(figure) {
     const canvas = figure.querySelector("canvas");
     const say = hud(figure.querySelector(".toy-hud"));
-    const button = figure.querySelector("[data-act=teach]");
-    const sim = createTeach(11);
-    const trail = [];
-    const field = [];
-    let fieldEpoch = -1, lastTouch = 0, seenEpoch = -1;
-    const out = [0, 0];
+    const sim = createTeleop(3);
+    const SCALE = 0.58;                 // the operator stands behind the line
+    const drags = new Map();            // pointerId -> { side, dx, dy }
+    const person = { on: 1, look: 0, L: [0, 0], R: [0, 0] };
+    const button = figure.querySelector("[data-act=drive]");
+    let near = null, time = 0, at = null, lastMove = 0;   // at: the pointer, while the visitor has the controls
 
-    function label() {
-      if (!button) return;
-      button.textContent = sim.source === "you" ? "Watch the demo" : "Teach it yourself";
+    const shoulder = (side) => [sim.cx + (side === "L" ? -1 : 1) * RIG.SHOULDER, sim.top - RIG.SHOULDER_UP];
+
+    // where the operator's hands are: a scaled copy of the command, or at ease
+    function posePerson(dt) {
+      const k = 1 - Math.exp(-7 * dt), px = sim.cx - sim.gap, py = sim.top - 125;
+      person.x = px; person.y = py;
+      person.on += ((sim.yours ? 0 : 1) - person.on) * k;
+      for (const side of ["L", "R"]) {
+        const s = side === "L" ? -1 : 1, [sx, sy] = shoulder(side), c = sim.cmd[side];
+        const bx = px + s * RIG.SHOULDER * SCALE;
+        let x = bx + s * 7, y = py + 66;                      // arms down
+        if (sim.cheer > 0) { x = bx + s * 58; y = py - 28 + Math.sin(time * 16 + s) * 4; }
+        const o = sim.cheer > 0 ? 0 : person.on;
+        x += (bx + (c.x - sx) * SCALE - x) * o; y += (py + (c.y - 8 - sy) * SCALE - y) * o;
+        const h = person[side];
+        if (!h[0]) { h[0] = x; h[1] = y; }
+        const q = sim.yours || sim.cheer > 0 || person.on < 0.98 ? 1 - Math.exp(-14 * dt) : 1;
+        h[0] += (x - h[0]) * q; h[1] += (y - h[1]) * q;
+      }
+      const g = sim.guide(), t = g.side ? sim.hands[g.side] : { x: sim.cx, y: sim.top - 60 };
+      const a = Math.atan2(t.y - (py - 20), t.x - px);
+      person.look += (a - person.look) * k;
     }
 
-    // what the policy learned: its commanded velocity across the workspace
-    function buildField(v) {
-      field.length = 0;
-      const gap = clamp(v.W / 20, 20, 30);
-      for (let y = gap * 0.6; y < sim.base.y - 4; y += gap) {
-        for (let x = gap * 0.6; x < v.W; x += gap) {
-          const d = len(x - sim.base.x, y - sim.base.y);
-          if (d > sim.reach * 0.99 || d < sim.reach * 0.26) continue;
-          sim.policyAt(x, y, out);
-          const sp = len(out[0], out[1]);
-          if (sp < 4) continue;
-          const l = clamp(sp / 420, 0.15, 1) * gap * 0.42;
-          field.push(x, y, x + (out[0] / sp) * l, y + (out[1] / sp) * l);
+    function drawPerson(ctx, c) {
+      const { x, y } = person, w = RIG.SHOULDER * SCALE, foot = sim.top + 4, hip = y + 62;
+      // light face and dark hair in either theme, so the figure never inverts
+      const night = parseInt(c.surface.slice(1, 3), 16) < 128, skin = night ? c.ink : c.surface, hair = night ? c.surface : c.ink;
+      // legs and shoes
+      ctx.strokeStyle = c.muted; ctx.lineWidth = 9;
+      ctx.beginPath(); ctx.moveTo(x - 6, hip); ctx.lineTo(x - 7, foot - 4); ctx.moveTo(x + 6, hip); ctx.lineTo(x + 7, foot - 4); ctx.stroke();
+      ctx.fillStyle = c.ink;
+      for (const s of [-1, 1]) { ctx.beginPath(); ctx.roundRect(x + s * 8.5 - 6.5, foot - 6, 13, 6, 3); ctx.fill(); }
+      // shirt
+      ctx.fillStyle = c.soft;
+      ctx.beginPath();
+      ctx.moveTo(x - 6, y - 7); ctx.lineTo(x + 6, y - 7);
+      ctx.quadraticCurveTo(x + w + 4, y - 6, x + w + 4, y + 6); ctx.lineTo(x + 12, y + 30); ctx.lineTo(x + 12, hip + 3);
+      ctx.lineTo(x - 12, hip + 3); ctx.lineTo(x - 12, y + 30); ctx.lineTo(x - w - 4, y + 6);
+      ctx.quadraticCurveTo(x - w - 4, y - 6, x - 6, y - 7); ctx.fill();
+      // neck, face, hair
+      const hy = y - 23, bob = Math.sin(time * 1.7) * 0.5;
+      ctx.strokeStyle = c.soft; ctx.lineWidth = 1.25; ctx.fillStyle = skin;
+      ctx.beginPath(); ctx.rect(x - 4, y - 14, 8, 9); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(x, hy + bob, 11, 12.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = hair;
+      ctx.beginPath(); ctx.ellipse(x, hy + bob, 11.6, 13.1, 0, Math.PI * 0.97, Math.PI * 2.03);
+      ctx.quadraticCurveTo(x + 7, hy + bob - 7, x - 2, hy + bob - 6); ctx.quadraticCurveTo(x - 9, hy + bob - 6, x - 11.6, hy + bob + 1); ctx.fill(); if (night) ctx.stroke();
+      const ex = Math.cos(person.look) * 2.4, ey = Math.sin(person.look) * 1.4 + bob;
+      if (time % 4.3 > 0.13) {
+        for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(x + s * 4 + ex, hy + 1.5 + ey, 1.35, 0, Math.PI * 2); ctx.fill(); }
+      }
+      ctx.strokeStyle = hair; ctx.lineWidth = 1.1;
+      ctx.beginPath(); ctx.arc(x + ex * 0.8, hy + 4.5 + bob, 3, Math.PI * 0.2, Math.PI * 0.8); ctx.stroke();
+      // arms: sleeve, forearm, and a controller in each hand
+      for (const side of ["L", "R"]) {
+        const s = side === "L" ? -1 : 1, bx = x + s * w, by = y + 1, [hx, hY] = person[side];
+        const [jx, jy] = elbow(bx, by, hx, hY, RIG.LINK * SCALE, -s);
+        ctx.strokeStyle = c.soft; ctx.lineWidth = 7.5;
+        ctx.beginPath(); ctx.moveTo(jx, jy); ctx.lineTo(hx, hY); ctx.stroke();
+        ctx.strokeStyle = skin; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(jx, jy); ctx.lineTo(hx, hY); ctx.stroke();
+        ctx.strokeStyle = c.soft; ctx.lineWidth = 9;
+        ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(jx, jy); ctx.stroke();
+        ctx.strokeStyle = c.surface; ctx.lineWidth = 1; ctx.globalAlpha = 0.5;
+        ctx.beginPath(); ctx.moveTo(bx - s * 5, by + 7); ctx.lineTo(bx - s * 4, by + 16); ctx.stroke(); ctx.globalAlpha = 1;
+        ctx.fillStyle = skin; ctx.strokeStyle = c.soft; ctx.lineWidth = 1.25;
+        ctx.beginPath(); ctx.arc(hx, hY, 4.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = c.goal; ctx.beginPath(); ctx.roundRect(hx - 2, hY - 7, 4, 10, 2); ctx.fill();
+      }
+    }
+
+    // the command on its way from the operator's hands to the robot's
+    function drawLink(ctx, c) {
+      if (person.on < 0.02) return;
+      for (const side of ["L", "R"]) {
+        const [ax, ay] = person[side], h = sim.hands[side], bx = h.x, by = h.y - 8;
+        const mx = (ax + bx) / 2, my = Math.min(ay, by) - 26;
+        ctx.globalAlpha = person.on * 0.8; ctx.strokeStyle = c.path; ctx.lineWidth = 1; ctx.setLineDash([2, 4]);
+        ctx.beginPath(); ctx.moveTo(ax, ay); ctx.quadraticCurveTo(mx, my, bx, by); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = c.goal; ctx.globalAlpha = person.on;
+        for (let i = 0; i < 2; i++) {
+          const t = (time * 0.9 + i / 2 + (side === "R" ? 0.25 : 0)) % 1, r = 1 - t;
+          ctx.beginPath();
+          ctx.arc(r * r * ax + 2 * r * t * mx + t * t * bx, r * r * ay + 2 * r * t * my + t * t * by, 1.8, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    // while the visitor drives: their pointer, and where the hand should go next
+    function drawGuide(ctx, c) {
+      if (!sim.yours && !near) return;
+      const g = sim.guide();
+      // the magnet around each grip point, stronger as the hand comes in
+      for (const side of ["L", "R"]) {
+        const q = sim.yours && sim.gripAt(side), h = sim.hands[side];
+        if (!q) continue;
+        const d = len(h.x - q[0], h.y - q[1]), inside = d < sim.MAGNET;
+        ctx.fillStyle = ctx.strokeStyle = c.goal; ctx.lineWidth = 1;
+        ctx.globalAlpha = inside ? 0.24 : 0.1; ctx.beginPath(); ctx.arc(q[0], q[1], sim.MAGNET, 0, Math.PI * 2); ctx.fill();
+        if (inside) {
+          ctx.globalAlpha = 0.9;
+          for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(h.x + s * 6, h.y + 3); ctx.lineTo(q[0] + s * 6, q[1] + 4); ctx.stroke(); }
+        }
+        ctx.globalAlpha = 1;
+      }
+      ctx.strokeStyle = c.path;
+      if (sim.yours && g.side) {
+        const h = sim.hands[g.side], r = 9 + Math.sin(time * 6) * 1.5;
+        const d = len(g.x - h.x, g.y - h.y);
+        ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(g.x, g.y, r, 0, Math.PI * 2); ctx.stroke();
+        if (d > 24) {
+          const ux = (g.x - h.x) / d, uy = (g.y - h.y) / d;
+          ctx.lineWidth = 1; ctx.setLineDash([3, 4]);
+          ctx.beginPath(); ctx.moveTo(h.x + ux * 12, h.y + uy * 12); ctx.lineTo(g.x - ux * 12, g.y - uy * 12); ctx.stroke(); ctx.setLineDash([]);
+        }
+      }
+      for (const side of ["L", "R"]) {
+        const p = sim.pull[side], h = sim.hands[side];
+        if (!p && near !== side && !(sim.yours && g.side === side)) continue;
+        ctx.strokeStyle = c.ink; ctx.lineWidth = 1.25;
+        ctx.beginPath(); ctx.arc(h.x, h.y - 3, 14, 0, Math.PI * 2); ctx.stroke();
+        if (p && len(p.x - h.x, p.y - h.y) > 16) {
+          ctx.globalAlpha = 0.5; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(h.x, h.y - 3); ctx.lineTo(p.x, p.y); ctx.stroke(); ctx.globalAlpha = 1;
         }
       }
     }
 
+    // a ring that spreads from the gripper as it closes on a part
+    function drawSnap(ctx, c) {
+      if (!sim.snap || !sim.yours) return;
+      ctx.strokeStyle = c.goal; ctx.lineWidth = 2.5; ctx.globalAlpha = sim.snap;
+      const both = sim.carrying, side = both ? null : sim.guide().side;
+      for (const s of ["L", "R"]) {
+        if (!both && s !== side) continue;
+        const h = sim.hands[s]; ctx.beginPath(); ctx.arc(h.x, h.y, 10 + (1 - sim.snap) * 26, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // with the controls taken, whichever hand the task needs follows the pointer
+    function follow(now) {
+      if (!sim.keep) return;
+      if (now - lastMove > 12000 && !drags.size) { control(false); return; }
+      if (!at || drags.size) return;
+      const g = sim.guide(), want = g.side || (sim.pull.R ? "R" : "L"), other = want === "L" ? "R" : "L";
+      if (sim.pull[other]) sim.release(other);
+      if (sim.pull[want]) sim.move(want, at.x, at.y); else sim.grab(want, at.x, at.y);
+    }
+    function relabel() {
+      if (!button) return;
+      button.querySelector(".dyn").textContent = tr(sim.keep ? "Hand back" : "Take over");
+      button.setAttribute("aria-pressed", sim.keep);
+    }
+    function control(on) {
+      at = null; lastMove = performance.now();
+      sim.drive(on);
+      canvas.style.cursor = "";
+      canvas.classList.toggle("is-driving", on);
+      relabel();
+    }
+
     const view = stage(canvas, {
-      layout(v) { sim.layout(v.W, v.H); fieldEpoch = -1; },
-      pose() { for (let i = 0; i < 4000 && !(sim.mode === "policy" && sim.tries >= 1); i++) sim.step(1 / 60); },
-      step(dt, now) {
-        // a visitor who walks away hands the controls back to the stand-in
-        if (sim.mode === "you" && now - lastTouch > 14000) { sim.begin("demo"); label(); }
-        sim.step(dt);
-        if (sim.epoch !== seenEpoch) { seenEpoch = sim.epoch; trail.length = 0; }
-        if (sim.mode !== "train") { trail.push(sim.hand.x, sim.hand.y); if (trail.length > 400) trail.splice(0, 2); }
-      },
+      layout(v) { sim.layout(v.W, v.H); person.L[0] = person.R[0] = 0; posePerson(1 / 60); },
+      pose() { for (let i = 0; i < 150; i++) { sim.step(1 / 60); posePerson(1 / 60); } },
+      step(dt, now) { time += dt; follow(now); sim.step(dt); posePerson(dt); },
       draw(v) {
-        const { ctx, colors: c } = v;
-        const { base, hand, target, cursor, reach } = sim;
-        const teleop = sim.mode === "demo" || sim.mode === "you";
-
-        // workspace
-        ctx.strokeStyle = c.rule; ctx.lineWidth = 1; ctx.setLineDash([2, 5]);
-        ctx.beginPath(); ctx.arc(base.x, base.y, reach, Math.PI, 0); ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.beginPath(); ctx.moveTo(base.x - reach, base.y + 0.5); ctx.lineTo(base.x + reach, base.y + 0.5); ctx.stroke();
-
-        if (sim.mode === "policy") {
-          if (fieldEpoch !== sim.epoch) { fieldEpoch = sim.epoch; buildField(v); }
-          ctx.strokeStyle = c.ink; ctx.globalAlpha = 0.2; ctx.lineWidth = 1;
-          ctx.beginPath();
-          for (let i = 0; i < field.length; i += 4) { ctx.moveTo(field[i], field[i + 1]); ctx.lineTo(field[i + 2], field[i + 3]); }
-          ctx.stroke(); ctx.globalAlpha = 1;
-        }
-
-        // the log: one bar per demonstration
-        const need = sim.NEED, bw = 26, bx = 16, by = v.H - 12;
-        for (let i = 0; i < need; i++) {
-          const done = i < sim.episodes.length;
-          const live = teleop && i === sim.episodes.length;
-          ctx.fillStyle = c.rule; ctx.fillRect(bx + i * (bw + 4), by, bw, 3);
-          if (done || live) {
-            const from = i ? sim.episodes[i - 1] : 0;
-            const part = done ? 1 : clamp((sim.frames - from) / 40, 0, 1);
-            ctx.fillStyle = done ? c.soft : c.muted; ctx.fillRect(bx + i * (bw + 4), by, bw * part, 3);
-          }
-        }
-        if (sim.mode === "train") {
-          ctx.fillStyle = c.path; ctx.fillRect(bx, by - 7, (need * (bw + 4) - 4) * sim.progress, 2);
-        }
-
-        // path of the hand in this episode
-        if (trail.length > 3) {
-          ctx.strokeStyle = sim.mode === "policy" ? c.path : c.soft;
-          ctx.lineWidth = sim.mode === "policy" ? 2 : 1.25;
-          if (sim.mode !== "policy") ctx.setLineDash([1, 5]);
-          ctx.beginPath(); ctx.moveTo(trail[0], trail[1]);
-          for (let i = 2; i < trail.length; i += 2) ctx.lineTo(trail[i], trail[i + 1]);
-          ctx.stroke(); ctx.setLineDash([]);
-        }
-
-        // target
-        ctx.fillStyle = c.goal; ctx.fillRect(target.x - 5, target.y - 5, 10, 10);
-        ctx.strokeStyle = c.goal; ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(target.x - 12, target.y); ctx.lineTo(target.x - 8, target.y);
-        ctx.moveTo(target.x + 8, target.y); ctx.lineTo(target.x + 12, target.y);
-        ctx.moveTo(target.x, target.y - 12); ctx.lineTo(target.x, target.y - 8);
-        ctx.moveTo(target.x, target.y + 8); ctx.lineTo(target.x, target.y + 12);
-        ctx.stroke();
-
-        // arm: two links, elbow from the law of cosines
-        const L = reach / 2;
-        const dx = hand.x - base.x, dy = hand.y - base.y, d = Math.min(len(dx, dy), 2 * L - 0.01);
-        const a = Math.atan2(dy, dx) - Math.acos(d / (2 * L)) * (dx >= 0 ? 1 : -1) * 0.999;
-        const ex = base.x + Math.cos(a) * L, ey = base.y + Math.sin(a) * L;
-        ctx.strokeStyle = c.ink; ctx.lineWidth = 5;
-        ctx.beginPath(); ctx.moveTo(base.x, base.y); ctx.lineTo(ex, ey); ctx.lineTo(hand.x, hand.y); ctx.stroke();
-        ctx.fillStyle = c.ink; ctx.beginPath(); ctx.roundRect(base.x - 15, base.y - 4, 30, 10, 3); ctx.fill();
-        for (const [x, y, r] of [[base.x, base.y, 3], [ex, ey, 3], [hand.x, hand.y, 2.5]]) {
-          ctx.fillStyle = c.bg; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-        }
-
-        // the operator: a ring the hand is tethered to
-        if (teleop && cursor.on) {
-          ctx.strokeStyle = c.soft; ctx.lineWidth = 1; ctx.globalAlpha = 0.6;
-          ctx.beginPath(); ctx.moveTo(hand.x, hand.y); ctx.lineTo(cursor.x, cursor.y); ctx.stroke();
-          ctx.globalAlpha = 1; ctx.lineWidth = 1.5;
-          ctx.beginPath(); ctx.arc(cursor.x, cursor.y, 7, 0, Math.PI * 2); ctx.stroke();
-        }
-
-        const k = Math.min(sim.episodes.length + 1, need);
-        if (sim.mode === "train") say(`Training on ${sim.frames} frames · loss ${sim.loss.toFixed(3)}`);
-        else if (sim.mode === "policy") say(`Policy running · reached ${sim.wins} of ${sim.tries}`);
-        else if (sim.mode === "you" && !cursor.on) say("Your turn · guide the hand to the green target");
-        else say(`${sim.mode === "you" ? "Your demo" : "Teleop demo"} ${k} of ${need} · ${sim.frames} frames logged`);
+        const { ctx, colors: c, W } = v;
+        drawPerson(ctx, c);
+        drawCeilingCam(ctx, c, sim);
+        drawTorso(ctx, c, sim);
+        drawBelt(ctx, c, sim, W);
+        drawLink(ctx, c);
+        drawWork(ctx, c, sim);
+        drawGuide(ctx, c);
+        drawSnap(ctx, c);
+        if (sim.cheer > 0 && sim.mode === "feed") say(tr("Logged! {0} of {1} demos are yours", sim.mine, sim.done));
+        else if (sim.yours) say(tr("You drive · {0}", tr(sim.guide().text)));
+        else say(tr("Operator · {0} · {1} logged", tr(sim.label), sim.done));
       },
     });
     if (!view) return;
 
-    function touch(e, start) {
-      if (view.still.matches) return;
-      if (start && sim.mode !== "you") { sim.begin("you"); label(); }
-      if (sim.mode !== "you") return;
+    // the arm under the pointer: anywhere from shoulder to fingertips
+    function pick(p, slack) {
+      let best = null, bd = slack;
+      for (const side of ["L", "R"]) {
+        const h = sim.hands[side], [sx, sy] = shoulder(side);
+        const [ex, ey] = elbow(sx, sy, h.x, h.y - 8, RIG.LINK, side === "L" ? 1 : -1);
+        // the hand itself wins over a forearm that crosses it
+        const d = Math.min(len(p.x - h.x, p.y - h.y) - 8, toSegment(p, ex, ey, h.x, h.y - 8), toSegment(p, sx, sy, ex, ey));
+        if (d < bd) { bd = d; best = side; }
+      }
+      return best;
+    }
+    function hover(side) { near = side; canvas.style.cursor = drags.size ? "grabbing" : side ? "grab" : ""; }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      if (view.still.matches || (e.pointerType === "mouse" && e.button)) return;
       const p = view.local(e);
-      sim.point(clamp(p.x, 0, view.W), clamp(p.y, 0, view.H));
-      lastTouch = performance.now();
-    }
-    canvas.addEventListener("pointerdown", (e) => touch(e, true), { passive: true });
-    canvas.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") touch(e, false); }, { passive: true });
-    if (button) {
-      button.addEventListener("click", () => {
-        sim.begin(sim.source === "you" ? "demo" : "you");
-        lastTouch = performance.now();
-        label();
-        if (view.still.matches) view.repaint();
-      });
-    }
-    label();
+      lastMove = performance.now();
+      if (sim.keep) {
+        // a finger steers from where it lands, so it never hides the hand
+        const s = sim.guide().side || "L", h = sim.hands[s];
+        if (e.pointerType !== "mouse") { at = { x: h.x, y: h.y, dx: h.x - p.x, dy: h.y - p.y }; canvas.setPointerCapture(e.pointerId); }
+        return;
+      }
+      const side = pick(p, e.pointerType === "mouse" ? 16 : 26);
+      if (!side || sim.pull[side]) return;
+      e.preventDefault();
+      canvas.setPointerCapture(e.pointerId);
+      const h = sim.hands[side];
+      drags.set(e.pointerId, { side, dx: h.x - p.x, dy: h.y - p.y });
+      sim.grab(side, h.x, h.y);
+      hover(side);
+    });
+    canvas.addEventListener("pointermove", (e) => {
+      const p = view.local(e), d = drags.get(e.pointerId);
+      lastMove = performance.now();
+      if (sim.keep && !d) {
+        if (e.pointerType === "mouse") at = p;
+        else if (at) at = { x: p.x + at.dx, y: p.y + at.dy, dx: at.dx, dy: at.dy };
+        return;
+      }
+      if (d) sim.move(d.side, p.x + d.dx, p.y + d.dy);
+      else if (e.pointerType === "mouse" && !view.still.matches) hover(pick(p, 16));
+    });
+    const lift = () => { at = null; for (const s of ["L", "R"]) if (sim.pull[s]) sim.release(s); };
+    const drop = (e) => {
+      if (sim.keep && e.pointerType !== "mouse" && !drags.size) { lift(); return; }
+      const d = drags.get(e.pointerId);
+      if (!d) return;
+      drags.delete(e.pointerId); sim.release(d.side); hover(null);
+    };
+    canvas.addEventListener("pointerup", drop);
+    canvas.addEventListener("pointercancel", drop);
+    canvas.addEventListener("pointerleave", () => { if (sim.keep && !drags.size) lift(); else if (!drags.size) hover(null); });
+    if (button) button.addEventListener("click", () => { if (!view.still.matches) control(!sim.keep); });
+    document.addEventListener("langchange", relabel);
+    relabel();
+    // a finger on an arm drags it; anywhere else it still scrolls the page
+    canvas.addEventListener("touchstart", (e) => {
+      if (view.still.matches) return;
+      if (sim.keep) { e.preventDefault(); return; }
+      for (const t of e.changedTouches) if (pick(view.local(t), 26)) { e.preventDefault(); return; }
+    }, { passive: false });
   }
 
   /* ---- 3. ask ---- */
@@ -1152,41 +1390,46 @@
     const still = global.matchMedia("(prefers-reduced-motion: reduce)");
 
     // the corpus is this page: prose in one index, figures in another
-    const docs = [];
+    let docs = [], index = null;
     const text = (el) => (el ? el.textContent.replace(/\s+/g, " ").trim() : "");
     const add = (kind, el, title, body, thumb) => { if (el && title) docs.push({ kind, el, title, text: body, thumb }); };
-    const hero = document.querySelector(".hero-copy");
-    if (hero) add("text", hero, "About", text(hero.querySelector(".lead")) + " " + text(hero.querySelector(".hero-more")) + " " + text(hero.querySelector(".focus")));
-    document.querySelectorAll(".role").forEach((role) => {
-      const org = text(role.querySelector("h3"));
-      const pillars = role.querySelectorAll(".pillar-text");
-      if (!pillars.length) add("text", role, org, text(role.querySelector(".role-title")) + " " + text(role.querySelector(".role-text")));
-      pillars.forEach((p) => add("text", p, org + " · " + text(p.querySelector("strong")), text(p.querySelector("p")) + " " + text(role.querySelector(".role-title"))));
-    });
-    document.querySelectorAll(".project").forEach((project) => {
-      const title = text(project.querySelector("h3")), tags = text(project.querySelector(".tags"));
-      add("text", project, title, tags + " " + text(project.querySelector(".project-text > p:not(.tags)")));
-      project.querySelectorAll("figure").forEach((fig) => {
-        const media = fig.querySelector("img, video");
-        const alt = media ? media.getAttribute("alt") || media.getAttribute("aria-label") || "" : "";
-        const thumb = media ? media.getAttribute("poster") || media.getAttribute("src") : null;
-        add("figure", fig, text(fig.querySelector("figcaption")), alt + " " + title + " " + tags, thumb);
+    function build() {
+      docs = [];
+      const hero = document.querySelector(".hero-copy");
+      if (hero) add("text", hero, tr("About"), text(hero.querySelector(".lead")) + " " + text(hero.querySelector(".hero-more")) + " " + text(hero.querySelector(".focus")));
+      document.querySelectorAll(".role").forEach((role) => {
+        const org = text(role.querySelector("h3"));
+        const pillars = role.querySelectorAll(".pillar-text");
+        if (!pillars.length) add("text", role, org, text(role.querySelector(".role-title")) + " " + text(role.querySelector(".role-text")));
+        pillars.forEach((p) => add("text", p, org + " · " + text(p.querySelector("strong")), text(p.querySelector("p")) + " " + text(role.querySelector(".role-title"))));
       });
-    });
-    document.querySelectorAll(".skill").forEach((row) => add("text", row, text(row.querySelector("h3")), [...row.querySelectorAll("li")].map(text).join(" ")));
-    document.querySelectorAll(".edu").forEach((row) => add("text", row, text(row.querySelector("h3")), text(row.querySelector(".edu-body")) + " " + text(row.querySelector(".row-meta"))));
-    const index = createIndex(docs);
+      document.querySelectorAll(".project").forEach((project) => {
+        const title = text(project.querySelector("h3")), tags = text(project.querySelector(".tags"));
+        add("text", project, title, tags + " " + text(project.querySelector(".project-text > p:not(.tags)")));
+        project.querySelectorAll("figure").forEach((fig) => {
+          const media = fig.querySelector("img, video");
+          const alt = media ? media.getAttribute("alt") || media.getAttribute("aria-label") || "" : "";
+          const thumb = media ? media.getAttribute("poster") || media.getAttribute("src") : null;
+          add("figure", fig, text(fig.querySelector("figcaption")), alt + " " + title + " " + tags, thumb);
+        });
+      });
+      document.querySelectorAll(".skill").forEach((row) => add("text", row, text(row.querySelector("h3")), [...row.querySelectorAll("li")].map(text).join(" ")));
+      document.querySelectorAll(".edu").forEach((row) => add("text", row, text(row.querySelector("h3")), text(row.querySelector(".edu-body")) + " " + text(row.querySelector(".row-meta"))));
+      index = createIndex(docs);
+    }
+    build();
 
     const el = (tag, cls, content) => { const n = document.createElement(tag); if (cls) n.className = cls; if (content != null) n.textContent = content; return n; };
 
     function snippet(hit) {
       const body = hit.doc.text;
       const frag = document.createDocumentFragment();
-      const re = new RegExp("\\b(" + hit.matched.map((m) => m.replace(/[^a-z0-9]/g, "")).filter(Boolean).join("|") + ")\\w*", "i");
+      const re = new RegExp(hit.matched.map((m) => (CJK.test(m) ? m : "\\b" + m.replace(/[^a-z0-9]/g, "") + "\\w*")).join("|") || "$^", "i");
       const m = hit.matched.length ? re.exec(body) : null;
       const at = m ? m.index : 0;
-      let start = Math.max(0, at - 34);
-      if (start) start = body.indexOf(" ", start) + 1;
+      const wide = CJK.test(body);
+      let start = Math.max(0, at - (wide ? 10 : 34));
+      if (start && !wide) start = body.indexOf(" ", start) + 1;
       const piece = body.slice(start, start + 96);
       if (start) frag.append("…");
       if (m && at >= start && at < start + piece.length) {
@@ -1212,30 +1455,30 @@
       if (!q) return;
       const out = index.run(q);
       const lines = [];
-      const line = (who, nodes, cls) => { const li = el("li", cls); li.append(el("span", "who", who)); const what = el("span", "what"); what.append(...nodes); li.append(what); lines.push(li); };
+      const line = (who, nodes, cls) => { const li = el("li", cls); li.append(el("span", "who", tr(who))); const what = el("span", "what"); what.append(...nodes); li.append(what); lines.push(li); };
       line("planner", [out.calls.map((c) => `${c.tool}("${c.arg}")`).join(", ")]);
       out.calls.forEach((c) => {
-        line("guardrail", [el("b", c.verdict.ok ? "ok" : "no", c.verdict.ok ? "allow" : "deny"), ` ${c.tool} · ${c.verdict.reason}`]);
+        line("guardrail", [el("b", c.verdict.ok ? "ok" : "no", tr(c.verdict.ok ? "allow" : "deny")), ` ${c.tool} · ${tr(c.verdict.reason)}`]);
       });
       if (!out.blocked) {
         for (const c of out.calls) {
           const n = c.tool === "search_text" ? out.text.length : out.figures.length;
-          line(c.tool === "search_text" ? "text agent" : "figure agent", [`${n} ${c.tool === "search_text" ? "passage" : "figure"}${n === 1 ? "" : "s"} · BM25`]);
+          line(c.tool === "search_text" ? "text agent" : "figure agent", [c.tool === "search_text" ? (n === 1 ? tr("1 passage · BM25") : tr("{0} passages · BM25", n)) : (n === 1 ? tr("1 figure · BM25") : tr("{0} figures · BM25", n))]);
         }
       }
 
       const items = [];
       if (out.blocked) {
-        items.push(el("li", "ask-note", "Blocked. These agents can read this page, not change it."));
+        items.push(el("li", "ask-note", tr("Blocked. These agents can read this page, not change it.")));
       } else if (!out.text.length && !out.figures.length) {
-        items.push(el("li", "ask-note", "Nothing on this page matches that."));
+        items.push(el("li", "ask-note", tr("Nothing on this page matches that.")));
       } else {
         for (const hit of [...out.text, ...out.figures]) {
           const li = el("li"), link = el("button", "ask-hit");
           link.type = "button";
           if (hit.doc.thumb) { const img = el("img"); img.src = hit.doc.thumb; img.alt = ""; img.loading = "lazy"; link.append(img); }
           const body = el("span", "ask-body");
-          body.append(el("span", "ask-kind", hit.doc.kind === "figure" ? "Figure" : "Text"), el("span", "ask-title", hit.doc.title));
+          body.append(el("span", "ask-kind", tr(hit.doc.kind === "figure" ? "Figure" : "Text")), el("span", "ask-title", hit.doc.title));
           const snip = el("span", "ask-snip"); snip.append(snippet(hit)); body.append(snip);
           link.append(body);
           link.addEventListener("click", () => open(hit.doc));
@@ -1253,12 +1496,12 @@
     }
 
     /* idle: type the sample questions until the visitor takes over */
-    const samples = chips.map((c) => c.dataset.q || c.textContent.trim());
-    let auto = !still.matches && samples.length > 0, timer = 0, visible = false, turn = 0;
+    const sample = (i) => text(chips[i % chips.length]);
+    let auto = !still.matches && chips.length > 0, asked = 0, timer = 0, visible = false, turn = 0;
     function stopAuto() { auto = false; clearTimeout(timer); }
     function typeNext() {
       if (!auto || !visible) return;
-      const q = samples[turn++ % samples.length];
+      const q = sample(asked = turn++);
       let i = 0;
       (function tick() {
         if (!auto) return;
@@ -1278,9 +1521,15 @@
     form.addEventListener("submit", (e) => { e.preventDefault(); stopAuto(); run(field.value); });
     field.addEventListener("focus", stopAuto);
     field.addEventListener("input", () => { stopAuto(); run(field.value); });
-    chips.forEach((chip, i) => chip.addEventListener("click", () => { stopAuto(); field.value = samples[i]; run(samples[i]); }));
+    chips.forEach((chip, i) => chip.addEventListener("click", () => { stopAuto(); asked = i; field.value = sample(i); run(field.value); }));
 
-    if (!auto && samples.length) { field.value = samples[0]; run(samples[0]); }
+    if (!auto && chips.length) { field.value = sample(0); run(field.value); }
+    document.addEventListener("langchange", () => {
+      clearTimeout(timer);
+      build();
+      if (field.value) { field.value = sample(asked); run(field.value); }
+      if (auto && visible) timer = setTimeout(typeNext, 6500);
+    });
   }
 
   /* ---- 4. grocery ---- */
@@ -1368,7 +1617,7 @@
         }
 
         const doing = sim.state === "pick" ? "Removing" : sim.state === "go" ? "Expired item found" : "Scanning the shelves";
-        say(`${doing} · ${sim.removed} removed`);
+        say(tr("{0} · {1} removed", tr(doing), sim.removed));
       },
     });
     if (!view) return;
@@ -1377,6 +1626,14 @@
       const p = view.local(e), hit = sim.age(p.x, p.y);
       if (hit) ripples.push({ x: hit.x, y: hit.y, t: 0 });
     }, { passive: true });
+    const spoil = figure.querySelector("[data-act=spoil]");
+    if (spoil) spoil.addEventListener("click", () => {
+      if (view.still.matches) return;
+      // something fresh, close enough that the robot turns up soon
+      const fresh = sim.items.filter((it) => it.state === "fresh").sort((a, b) => Math.abs(a.x - sim.robot.x) - Math.abs(b.x - sim.robot.x));
+      const it = fresh[Math.floor(Math.random() * Math.min(8, fresh.length))];
+      if (it && sim.age(it.x, it.y)) ripples.push({ x: it.x, y: it.y, t: 0 });
+    });
   }
 
   /* ---- 5. deform ---- */
@@ -1405,7 +1662,7 @@
       show(key);
     }
 
-    let auto = true, idle = 0, clock = 0, yaw = 0.6, S = 1000, oy = 0;
+    let auto = true, idle = 0, clock = 0, poke = 0, yaw = 0.6, S = 1000, oy = 0;
     const PITCH = 0.5, cp = Math.cos(PITCH), sp = Math.sin(PITCH);
     const proj = [0, 0, 0];
     function project(x, y, z) {
@@ -1421,6 +1678,8 @@
       step(dt) {
         clock += dt;
         yaw = 0.6 + 0.22 * Math.sin(clock * 0.35);
+        // a quick jab: down in a tenth of a second, held, then let go to wobble
+        if (poke > 0) { poke -= dt; drive("F", poke > 0 ? 10 * clamp((0.45 - poke) / 0.1, 0, 1) : 0); }
         if (!auto) { idle += dt; if (idle > 12) auto = true; }
         if (auto) {
           // a finger wandering over the top face, pressing and letting go
@@ -1477,7 +1736,7 @@
         ctx.font = "500 11px " + (getComputedStyle(canvas).getPropertyValue("--mono") || "monospace");
         ctx.fillText("F", tx + 7, ty - L + 9);
 
-        say(`${N} points in, ${N} out · largest displacement ${(sim.peak * 1000).toFixed(1)} mm`);
+        say(tr("{0} points in, {1} out · largest displacement {2} mm", N, N, (sim.peak * 1000).toFixed(1)));
       },
     });
     if (!view) return;
@@ -1492,6 +1751,13 @@
         if (view.still.matches) { sim.settle(); view.repaint(); }
       });
     }
+
+    const jab = figure.querySelector("[data-act=poke]");
+    if (jab) jab.addEventListener("click", () => {
+      auto = false; idle = 6;
+      sim.press((Math.random() - 0.5) * 1.3 * sim.HX, (Math.random() - 0.5) * 1.1 * sim.HZ);
+      if (view.still.matches) { drive("F", 9); sim.settle(); view.repaint(); } else poke = 0.45;
+    });
 
     // put the force where the pointer is: a ray onto the block's top face
     function point(e) {
@@ -1571,21 +1837,30 @@
       raf = bits.length ? requestAnimationFrame(frame) : 0;
     }
 
+    const HOLD = 2000;             // how long it stays out, ms
+    let over = false;
     function cheer(force) {
       const now = performance.now();
       row.classList.add("is-cheering");
       clearTimeout(hide);
-      hide = setTimeout(() => row.classList.remove("is-cheering"), 4200);
+      if (!over) hide = setTimeout(leave, HOLD);
       if (still.matches || (!force && now < cool)) return;
       cool = now + 1800;
       burst();
     }
+    function leave() { row.classList.remove("is-cheering"); }
     button.addEventListener("click", () => cheer(true));
-    button.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") cheer(false); });
+    button.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") { over = true; cheer(false); } });
+    button.addEventListener("pointerleave", () => { if (over) { over = false; clearTimeout(hide); hide = setTimeout(leave, 600); } });
+
+    // it comes out by itself when the emblem scrolls into view, then waits to be asked
+    new IntersectionObserver((entries) => {
+      if (entries[0].isIntersecting && !still.matches) setTimeout(() => { if (!over) cheer(true); }, kind === "umich" ? 350 : 800);
+    }, { threshold: 1, rootMargin: "0px 0px -12% 0px" }).observe(button);
   }
 
   function mountAll() {
-    const mounts = { assemble: mountAssembly, teach: mountTeach, ask: mountAsk, grocery: mountGrocery, deform: mountDeform };
+    const mounts = { assemble: mountAssembly, teleop: mountTeleop, ask: mountAsk, grocery: mountGrocery, deform: mountDeform };
     document.querySelectorAll("[data-toy]").forEach((figure) => {
       const mount = mounts[figure.dataset.toy];
       if (mount) mount(figure);
@@ -1593,5 +1868,5 @@
     document.querySelectorAll("[data-school]").forEach(mountSchool);
   }
 
-  global.Toys = { createAssembly, createTeach, createIndex, createGrocery, createDeform, mountAll };
+  global.Toys = { createAssembly, createTeleop, createIndex, createGrocery, createDeform, mountAll };
 })(typeof window !== "undefined" ? window : globalThis);

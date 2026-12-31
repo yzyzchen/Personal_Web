@@ -2,6 +2,7 @@
      flow   the portrait is sampled from Gaussian noise along the straight
             path flow matching uses, x_t = (1 - t) noise + t photo, by Euler
             steps on the velocity (photo - x) / (1 - t)
+            the slider moves along that path; let go and sampling goes on
      spec   the introduction is written the way speculative decoding writes:
             a small model drafts a few tokens, a large model checks them,
             keeps the ones it agrees with and corrects the first it does not
@@ -13,6 +14,7 @@
 
   const root = document.documentElement;
   if (!root.classList.contains("fx")) return;
+  const tr = (text, ...args) => (window.I18n ? window.I18n.t(text, ...args) : text.replace(/\{(\d)\}/g, (m, i) => args[i]));
   const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
   /* =========================================================
@@ -20,7 +22,10 @@
   ========================================================= */
   function mountFlow(figure) {
     const img = figure.querySelector("img"), frame = figure.querySelector("picture");
-    const button = figure.querySelector(".flow-btn");
+    const button = figure.querySelector(".flow-btn"), bar = figure.querySelector(".flow-bar input");
+    const seed = figure.querySelector(".flow-seed"), prompt = figure.querySelector(".flow-prompt");
+    const clocks = figure.querySelectorAll(".flow-t");
+    const wires = figure.querySelector(".flow-wires"), paths = wires ? wires.querySelectorAll("path") : [];
     if (!img || !frame) return;
     const canvas = document.createElement("canvas");
     const ctx = canvas.getContext("2d");
@@ -30,8 +35,8 @@
     frame.append(canvas);
 
     const DURATION = 2.8;          // seconds from t = 0 to t = 1
-    let w = 0, h = 0, x = null, x1 = null, frameData = null;
-    let t = 1, raf = 0, last = 0, ready = false;
+    let w = 0, h = 0, x = null, x0 = null, x1 = null, frameData = null;
+    let t = 0, raf = 0, last = 0, timer = 0, held = false;
 
     function gauss() {
       let u, v, s;
@@ -39,8 +44,14 @@
       return u * Math.sqrt((-2 * Math.log(s)) / s);
     }
 
-    function label() {
-      if (button) button.textContent = t < 1 ? "t = " + t.toFixed(2) : "Resample";
+    function show() {
+      const text = t.toFixed(2);
+      for (const el of clocks) el.textContent = "t = " + text;
+      if (bar) {
+        if (!held) bar.value = t;
+        bar.style.setProperty("--p", t);
+        bar.setAttribute("aria-valuetext", "t = " + text);
+      }
     }
 
     function paint() {
@@ -49,20 +60,38 @@
       ctx.putImageData(frameData, 0, 0);
     }
 
-    // x_0: a fresh sample of Gaussian noise at the size the photo is shown
-    function sample() {
+    function size() {
       const cw = Math.max(1, img.clientWidth), ch = Math.max(1, img.clientHeight);
       const scale = Math.min(Math.min(window.devicePixelRatio || 1, 2), Math.sqrt(420000 / (cw * ch)));
-      w = Math.round(cw * scale); h = Math.round(ch * scale);
+      return [Math.round(cw * scale), Math.round(ch * scale)];
+    }
+
+    // x_0: a fresh sample of Gaussian noise at the size the photo is shown
+    function sample() {
+      [w, h] = size();
       canvas.width = w; canvas.height = h;
-      x = new Float32Array(w * h * 3);
-      for (let i = 0; i < x.length; i++) x[i] = 128 + 96 * gauss();
+      x0 = new Float32Array(w * h * 3);
+      for (let i = 0; i < x0.length; i++) x0[i] = 128 + 96 * gauss();
+      x = x0.slice();
       frameData = ctx.createImageData(w, h);
       for (let j = 3; j < frameData.data.length; j += 4) frameData.data[j] = 255;
-      x1 = null; t = 0;
-      paint(); label();
+      t = 0;
+      paint(); paintSeed(); show();
       figure.classList.remove("flow-done");
       figure.classList.add("flow-on");
+    }
+
+    // the small picture is that same noise, scaled down: every k-th pixel of it
+    function paintSeed() {
+      if (!seed) return;
+      const sw = 48, sh = Math.max(1, Math.round((sw * h) / w)), sctx = seed.getContext("2d");
+      seed.width = sw; seed.height = sh;
+      const out = sctx.createImageData(sw, sh);
+      for (let r = 0; r < sh; r++) for (let c = 0; c < sw; c++) {
+        const i = (Math.floor((r * h) / sh) * w + Math.floor((c * w) / sw)) * 3, j = (r * sw + c) * 4;
+        out.data[j] = x0[i]; out.data[j + 1] = x0[i + 1]; out.data[j + 2] = x0[i + 2]; out.data[j + 3] = 255;
+      }
+      sctx.putImageData(out, 0, 0);
     }
 
     // x_1: the photo, cropped the way CSS crops it (object-fit: cover)
@@ -85,8 +114,9 @@
 
     function finish() {
       t = 1; raf = 0;
+      figure.classList.remove("flow-running");
       figure.classList.add("flow-done");
-      label();
+      show();
     }
 
     // one Euler step of dx/dt = (x_1 - x) / (1 - t)
@@ -96,31 +126,84 @@
       const next = Math.min(1, t + dt), k = (next - t) / (1 - t);
       for (let i = 0; i < x.length; i++) x[i] += k * (x1[i] - x[i]);
       t = next;
-      paint(); label();
+      paint(); show();
       if (t < 1) raf = requestAnimationFrame(step); else finish();
     }
 
-    function run(delay) {
-      if (raf || (t < 1 && t > 0)) return;
-      sample();
-      const go = () => {
-        if (!target()) { finish(); return; }
-        setTimeout(() => { last = performance.now(); raf = requestAnimationFrame(step); }, delay);
-      };
-      if (img.complete && img.naturalWidth) go();
-      else { img.addEventListener("load", go, { once: true }); img.addEventListener("error", finish, { once: true }); }
-      ready = true;
+    function stop() {
+      clearTimeout(timer); cancelAnimationFrame(raf); raf = 0;
+      figure.classList.remove("flow-running");
+    }
+    // keep sampling from wherever t is now
+    function resume(delay) {
+      stop();
+      if (t >= 1) { finish(); return; }
+      timer = setTimeout(() => { figure.classList.add("flow-running"); last = performance.now(); raf = requestAnimationFrame(step); }, delay);
     }
 
-    canvas.addEventListener("click", () => run(120));
-    if (button) button.addEventListener("click", () => { if (ready) run(120); });
-    run(650);
+    // x_t on the straight path from this noise to the photo
+    function seek(to) {
+      if (!x1) return;
+      stop();
+      const [nw, nh] = size();
+      if (nw !== w || nh !== h) { sample(); target(); }
+      t = Math.min(Math.max(to, 0), 1);
+      for (let i = 0; i < x.length; i++) x[i] = x0[i] + t * (x1[i] - x0[i]);
+      figure.classList.remove("flow-done");
+      paint(); show();
+    }
+
+    function run(delay) { stop(); sample(); if (target()) resume(delay); else finish(); }
+
+    // two lines from the small noise to the photo it becomes
+    function wire() {
+      if (!seed || paths.length < 2) return;
+      const f = figure.getBoundingClientRect(), a = seed.getBoundingClientRect(), b = frame.getBoundingClientRect();
+      let ends;
+      if (a.right <= b.left) ends = [[a.right, a.top, b.left, b.top], [a.right, a.bottom, b.left, b.bottom]];
+      else if (a.left >= b.right) ends = [[a.left, a.top, b.right, b.top], [a.left, a.bottom, b.right, b.bottom]];
+      else ends = [[a.left, a.top, b.left, b.bottom], [a.right, a.top, b.right, b.bottom]];
+      ends.forEach(([x1, y1, x2, y2], i) => {
+        paths[i].setAttribute("d", `M${(x1 - f.left).toFixed(1)} ${(y1 - f.top).toFixed(1)}L${(x2 - f.left).toFixed(1)} ${(y2 - f.top).toFixed(1)}`);
+      });
+    }
+
+    // the instruction is typed while the first noise is on screen
+    let typing = 0;
+    function type(text) {
+      const id = ++typing;
+      let n = 0;
+      (function next() { if (id !== typing) return; prompt.textContent = text.slice(0, n) || "\u00a0"; if (n++ < text.length) setTimeout(next, 32); })();
+    }
+
+    if (bar) {
+      const let_go = () => { if (held) { held = false; resume(60); } };
+      bar.addEventListener("pointerdown", () => { if (!x1) return; held = true; stop(); });
+      bar.addEventListener("input", () => { seek(+bar.value); if (!held) resume(700); });   // arrow keys pause, then go on
+      bar.addEventListener("pointerup", let_go);
+      bar.addEventListener("pointercancel", let_go);
+      bar.addEventListener("change", let_go);
+    }
+    canvas.addEventListener("click", () => { if (x1) run(120); });
+    if (button) button.addEventListener("click", () => { if (x1) run(120); });
+
+    sample();
+    wire();
+    if (window.ResizeObserver) new ResizeObserver(wire).observe(figure);
+    if (prompt) {
+      type(prompt.textContent);
+      document.addEventListener("langchange", () => { typing++; wire(); });
+    }
+    const go = () => { if (target()) resume(700); else finish(); };
+    if (img.complete && img.naturalWidth) go();
+    else { img.addEventListener("load", go, { once: true }); img.addEventListener("error", finish, { once: true }); }
   }
 
   /* =========================================================
      Introduction: draft, verify, correct
   ========================================================= */
   // what the small model gets wrong, and what the large model writes instead
+  const SLIPS_ZH = { "研发": "研究", "世界": "视界", "真实": "虚拟", "推理": "推测", "协调": "协作" };
   const SLIPS = { "build": "make", "world": "word", "hardware.": "robots.", "collection,": "cleaning,", "coordinate": "connect" };
   const GAMMA = 7;                 // tokens drafted per round
   const DRAFT_MS = 22, VERIFY_MS = 12;
@@ -133,24 +216,35 @@
     if (!paras.length) return;
 
     // one span per word; the text itself is left as it was
-    const toks = [];
-    const used = new Set();
-    for (const para of paras) {
-      const words = para.textContent.trim().split(/\s+/);
-      para.textContent = "";
-      words.forEach((word, i) => {
-        const tok = document.createElement("span"), inner = document.createElement("span");
-        tok.className = "tok is-hidden";
-        inner.className = "w";
-        inner.textContent = word;
-        tok.append(inner);
-        if (SLIPS[word] && !used.has(word)) { used.add(word); tok.dataset.draft = SLIPS[word]; }
-        if (i) para.append(" ");
-        para.append(tok);
-        toks.push(tok);
-      });
+    let toks = [], slips = 0;
+    function split(text) {
+      if (!/[\u4e00-\u9fff]/.test(text)) return text.split(/(\s+)/);
+      // Chinese has no spaces: cut it into words, or characters where that is not supported
+      const cut = window.Intl && Intl.Segmenter ? [...new Intl.Segmenter("zh", { granularity: "word" }).segment(text)].map((s) => s.segment) : [...text];
+      return cut.reduce((out, w) => { if (out.length && /^[，。、：；（）]/.test(w)) out[out.length - 1] += w; else out.push(w); return out; }, []);
     }
-    const slips = toks.filter((tok) => tok.dataset.draft).length;
+    function cutUp() {
+      const used = new Set(), table = root.lang.startsWith("zh") ? SLIPS_ZH : SLIPS;
+      toks = [];
+      for (const para of paras) {
+        const words = split(para.textContent.replace(/\s+/g, " ").trim());
+        para.textContent = "";
+        for (const word of words) {
+          if (!word.trim()) { para.append(word); continue; }
+          const tok = document.createElement("span"), inner = document.createElement("span");
+          tok.className = "tok is-hidden";
+          inner.className = "w";
+          inner.textContent = word;
+          tok.append(inner);
+          const end = word.match(/[，。、：；（）]*$/)[0], slip = table[word] || table[word.slice(0, word.length - end.length)];
+          if (slip && !used.has(slip)) { used.add(slip); tok.dataset.draft = slip === table[word] ? slip : slip + end; }
+          para.append(tok);
+          toks.push(tok);
+        }
+      }
+      slips = toks.filter((tok) => tok.dataset.draft).length;
+    }
+    cutUp();
     const cursor = document.createElement("i");
     cursor.className = "spec-cur";
     cursor.setAttribute("aria-hidden", "true");
@@ -166,7 +260,7 @@
       cursor.style.transform = `translate(${tok.offsetLeft + tok.offsetWidth + 9}px, ${tok.offsetTop + tok.offsetHeight * 0.54}px)`;
     }
     function tally(accepted, corrected) {
-      if (stat) stat.textContent = `${accepted} accepted · ${corrected} corrected`;
+      if (stat) stat.textContent = tr("{0} accepted · {1} corrected", accepted, corrected);
     }
     function settle() {
       runId++; running = false;
@@ -229,6 +323,7 @@
     copy.classList.add("spec-on");
     for (const para of paras) para.addEventListener("click", () => { if (running) settle(); });
     if (replay) replay.addEventListener("click", run);
+    document.addEventListener("langchange", () => { cursor.remove(); cutUp(); run(); });
     run();
   }
 

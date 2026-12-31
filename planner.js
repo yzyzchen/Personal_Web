@@ -662,7 +662,7 @@
     still.addEventListener("change", () => { if (still.matches) { poseStill(); draw(performance.now()); } else wake(); });
 
     const recolor = () => { if (W) { readColors(); draw(performance.now()); } };
-    new MutationObserver(recolor).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    new MutationObserver(recolor).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-style", "data-mode"] });
     global.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", recolor);
 
     resize();

@@ -14,28 +14,42 @@
   <link rel="icon" type="image/png" href="assets/site/favicon.png">
   <link rel="apple-touch-icon" href="assets/site/apple-touch-icon.png">
 
-  <!-- Apply a saved theme before first paint -->
+  <!-- Apply the saved theme, style and language before first paint -->
   <script>
     (function () {
       var d = document.documentElement;
       d.classList.add("js");
       if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) d.classList.add("fx");
+      d.dataset.style = "terminal";
       try {
         var t = localStorage.getItem("theme");
         if (t === "light" || t === "dark") d.dataset.theme = t;
+        var s = localStorage.getItem("style");
+        // Terminal unless the visitor has picked another one; Paper is the base style, with no name
+        if (s === "blueprint" || s === "pop") d.dataset.style = s; else if (s === "paper") delete d.dataset.style;
+        var l = (location.search.match(/[?&]lang=(en|zh)/) || [])[1] || localStorage.getItem("lang");
+        if (l === "zh") { d.lang = "zh-Hans"; d.classList.add("lang-wait"); }
       } catch (e) {}
+      // a terminal starts dark; the other styles start as the system is set
+      d.dataset.mode = d.dataset.theme || (d.dataset.style === "terminal" || window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
     })();
   </script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..600&family=Geist+Mono:wght@400..500&family=Newsreader:ital,opsz,wght@0,6..72,300..600;1,6..72,300..600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..800&family=Geist+Mono:wght@400..500&family=Newsreader:ital,opsz,wght@0,6..72,300..600;1,6..72,300..600&display=swap">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500&text=%E9%99%88%E7%A6%B9%E8%88%9F%E6%B1%82%E5%AE%9E%E5%88%9B%E6%96%B0%E5%8A%B1%E5%BF%97%E5%9B%BE%E5%BC%BA&display=swap">
-  <link rel="stylesheet" href="style.css">
-  <script src="planner.js" defer></script>
-  <script src="intro.js" defer></script>
-  <script src="toys.js" defer></script>
-  <script src="main.js" defer></script>
+  <!-- Change the number after v= on these lines whenever one of the files changes,
+       so browsers fetch the new one instead of a cached copy. -->
+  <link rel="stylesheet" href="style.css?v=20261231e">
+  <script src="i18n.js?v=20261231e" defer></script>
+  <script src="planner.js?v=20261231e" defer></script>
+  <script src="intro.js?v=20261231e" defer></script>
+  <script src="toys.js?v=20261231e" defer></script>
+  <script src="main.js?v=20261231e" defer></script>
+  <script src="letters.js?v=20261231e" defer></script>
+  <script src="terminal.js?v=20261231e" defer></script>
+  <script src="fun.js?v=20261231e" defer></script>
 </head>
 <body id="top">
 
@@ -46,6 +60,15 @@
     <symbol id="i-pin" viewBox="0 0 16 16"><path d="M8 14.5s4.5-4.2 4.5-8a4.5 4.5 0 0 0-9 0c0 3.8 4.5 8 4.5 8Z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><circle cx="8" cy="6.5" r="1.6" fill="currentColor"/></symbol>
     <symbol id="i-sun" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
     <symbol id="i-moon" viewBox="0 0 16 16"><path d="M13.5 9.7A5.8 5.8 0 0 1 6.3 2.5a5.8 5.8 0 1 0 7.2 7.2Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></symbol>
+    <symbol id="i-style" viewBox="0 0 16 16"><path d="M8 1.8a6.2 6.2 0 1 0 0 12.4c1 0 1.5-.7 1.5-1.4 0-1-.9-1.2-.9-2.1 0-.7.6-1.2 1.4-1.2h1.6c1.6 0 2.6-1 2.6-2.6C14.200 3.900 11.500 1.800 8 1.800Z" fill="none" stroke="currentColor" stroke-width="1.300"/><circle cx="4.900" cy="8" r="1" fill="currentColor"/><circle cx="6.500" cy="4.900" r="1" fill="currentColor"/><circle cx="10" cy="4.900" r="1" fill="currentColor"/></symbol>
+    <symbol id="i-again" viewBox="0 0 16 16"><path d="M13.2 8a5.2 5.2 0 1 1-1.6-3.8M13.4 2v3h-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-dice" viewBox="0 0 16 16"><rect x="2.200" y="2.200" width="11.600" height="11.600" rx="2.600" fill="none" stroke="currentColor" stroke-width="1.500"/><circle cx="5.500" cy="5.500" r="1.100" fill="currentColor"/><circle cx="8" cy="8" r="1.100" fill="currentColor"/><circle cx="10.500" cy="10.500" r="1.100" fill="currentColor"/></symbol>
+    <symbol id="i-pad" viewBox="0 0 16 16"><path d="M5 4.200h6c2.200 0 3.500 1.800 3.700 4.600.1 1.900-.5 3.200-1.700 3.200-1 0-1.500-.7-2.100-1.700H5.100C4.500 11.300 4 12 3 12c-1.200 0-1.800-1.300-1.700-3.200C1.500 6 2.800 4.200 5 4.200Z" fill="none" stroke="currentColor" stroke-width="1.400" stroke-linejoin="round"/><path d="M5.300 6v2.600M4 7.300h2.600" stroke="currentColor" stroke-width="1.200" stroke-linecap="round"/><circle cx="10.800" cy="7.300" r="1" fill="currentColor"/></symbol>
+    <symbol id="i-nut" viewBox="0 0 16 16"><path d="M8 1.500 13.600 4.750v6.500L8 14.500 2.400 11.250v-6.500Z" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linejoin="round"/><circle cx="8" cy="8" r="2.400" fill="none" stroke="currentColor" stroke-width="1.500"/></symbol>
+    <symbol id="i-shaft" viewBox="0 0 16 16"><path d="M8 1.500v8" stroke="currentColor" stroke-width="3.200" stroke-linecap="round"/><path d="M2.500 9v5h11V9" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-bumper" viewBox="0 0 16 16"><path d="M1.500 9.800C2 7.400 3 6.500 5 6.500h6c2 0 3 .9 3.500 3.300" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
+    <symbol id="i-poke" viewBox="0 0 16 16"><path d="M8 1.500v6M5.600 5.200 8 7.600l2.400-2.400" fill="none" stroke="currentColor" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round"/><path d="M1.500 9.500c3 0 3.500 3 6.500 3s3.500-3 6.500-3" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round"/></symbol>
+    <symbol id="i-spoil" viewBox="0 0 16 16"><path d="M8 5C5 3.200 2.500 5 2.500 8.200 2.500 11.500 4.800 14 6.500 14c.7 0 1-.3 1.500-.3s.8.3 1.500.3c1.700 0 4-2.500 4-5.800C13.500 5 11 3.200 8 5Zm0 0c0-1.700.8-2.800 2.200-3.300" fill="none" stroke="currentColor" stroke-width="1.400" stroke-linecap="round" stroke-linejoin="round"/><path d="m6 8.200 1.200 1.200M7.200 8.200 6 9.400M9 8.200l1.200 1.200M10.200 8.200 9 9.400" stroke="currentColor" stroke-width="1.100" stroke-linecap="round"/></symbol>
     <symbol id="i-github" viewBox="0 0 24 24"><path fill="currentColor" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C2.422 18.07 1.633 17.7 1.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></symbol>
     <symbol id="i-linkedin" viewBox="0 0 24 24"><path fill="currentColor" d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></symbol>
     <symbol id="i-orcid" viewBox="0 0 24 24"><path fill="currentColor" d="M12 0C5.372 0 0 5.372 0 12s5.372 12 12 12 12-5.372 12-12S18.628 0 12 0zM7.369 4.378c.525 0 .947.431.947.947s-.422.947-.947.947a.95.95 0 0 1-.947-.947c0-.525.422-.947.947-.947zm-.722 3.038h1.444v10.041H6.647V7.416zm3.562 0h3.9c3.712 0 5.344 2.653 5.344 5.025 0 2.578-2.016 5.025-5.325 5.025h-3.919V7.416zm1.444 1.303v7.444h2.297c3.272 0 4.022-2.484 4.022-3.722 0-2.016-1.284-3.722-4.097-3.722h-2.222z"/></symbol>
@@ -61,10 +84,28 @@
         <a href="#skills">Skills</a>
         <a href="#education">Education</a>
       </nav>
-      <button type="button" class="theme-toggle" aria-label="Switch theme">
-        <svg class="icon icon-sun"><use href="#i-sun"/></svg>
-        <svg class="icon icon-moon"><use href="#i-moon"/></svg>
-      </button>
+      <div class="nav-tools">
+        <button type="button" class="nav-btn lang-toggle" lang="zh-Hans" aria-label="切换到中文">中</button>
+        <div class="style-pick">
+          <button type="button" class="nav-btn style-toggle" aria-label="Choose a style" aria-expanded="false" aria-controls="style-menu">
+            <svg class="icon"><use href="#i-style"/></svg>
+          </button>
+          <div id="style-menu" class="style-menu" hidden>
+            <fieldset>
+              <legend>Style</legend>
+              <label data-swatch="paper"><input type="radio" name="style" value="paper"><i></i><span>Paper</span></label>
+              <label data-swatch="blueprint"><input type="radio" name="style" value="blueprint"><i></i><span>Blueprint</span></label>
+              <label data-swatch="terminal"><input type="radio" name="style" value="terminal"><i></i><span>Terminal</span></label>
+              <label data-swatch="pop"><input type="radio" name="style" value="pop"><i></i><span>Pop</span></label>
+            </fieldset>
+            <button type="button" class="mode-flip"><svg class="icon icon-sun"><use href="#i-sun"/></svg><svg class="icon icon-moon"><use href="#i-moon"/></svg><span class="icon-sun">Light</span><span class="icon-moon">Dark</span></button>
+          </div>
+        </div>
+        <button type="button" class="nav-btn theme-toggle" aria-label="Switch theme">
+          <svg class="icon icon-sun"><use href="#i-sun"/></svg>
+          <svg class="icon icon-moon"><use href="#i-moon"/></svg>
+        </button>
+      </div>
     </div>
   </header>
 
@@ -75,7 +116,7 @@
       <div class="wrap hero-grid">
         <div class="hero-copy">
           <p class="eyebrow">Machine Learning Software Engineer · Magna International</p>
-          <h1>Yuzhou <em>(Joe)</em> Chen <span class="name-zh" lang="zh-Hans">陈禹舟</span></h1>
+          <h1 data-letters=".hero" data-letters-demo="14">Yuzhou <em>(Joe)</em> Chen <span class="name-zh" lang="zh-Hans">陈禹舟</span></h1>
           <p class="lead">
             I build robot foundation models, including vision-language-action models, world models
             and reinforcement learning policies, and take them from training to real hardware.
@@ -89,7 +130,7 @@
             <span class="spec-key" data-key="small"><i class="glyph glyph-small"></i>Small model drafts</span>
             <span class="spec-key" data-key="large"><i class="glyph glyph-large"></i>Large model verifies</span>
             <span class="spec-stat"></span>
-            <button type="button" class="spec-replay">Replay</button>
+            <button type="button" class="spec-replay fun" data-fx="spin"><svg class="icon"><use href="#i-again"/></svg><span>Replay</span></button>
           </p>
 
           <ul class="focus" aria-label="Research interests">
@@ -117,9 +158,19 @@
             <source srcset="assets/site/portrait.webp" type="image/webp">
             <img src="assets/site/portrait.jpg" alt="Portrait of Yuzhou Chen" width="800" height="774" fetchpriority="high">
           </picture>
+          <svg class="flow-wires" aria-hidden="true"><path/><path/></svg>
+          <div class="flow-rig" aria-hidden="true">
+            <span class="flow-t">t = 0.00</span>
+            <canvas class="flow-seed"></canvas>
+            <span class="flow-prompt">Generate my selfie</span>
+          </div>
+          <div class="flow-bar">
+            <input type="range" min="0" max="1" step="0.01" value="0" aria-label="Time step of the portrait sample, from noise to photo">
+            <span class="flow-t" aria-hidden="true">t = 0.00</span>
+          </div>
           <figcaption>
             <svg class="icon"><use href="#i-pin"/></svg> Troy, MI
-            <button type="button" class="flow-btn" aria-label="Sample the portrait from noise again">Resample</button>
+            <button type="button" class="flow-btn fun" data-fx="roll" aria-label="Sample the portrait from new noise"><svg class="icon"><use href="#i-dice"/></svg><span>Resample</span></button>
           </figcaption>
         </figure>
       </div>
@@ -150,7 +201,7 @@
       <div class="wrap">
         <header class="section-head reveal">
           <span class="section-num">1</span>
-          <h2>Experience</h2>
+          <h2 data-letters>Experience</h2>
         </header>
 
         <div class="rows">
@@ -175,13 +226,13 @@
                       <canvas role="img" aria-label="A two-armed robot at an assembly line tightens a nut, inserts a shaft into a hole, and lifts a bumper onto a fixture."></canvas>
                       <p class="toy-hud" aria-hidden="true"></p>
                     </div>
+                    <p class="toy-play">
+                      <button type="button" class="fun" data-fx="spin" data-job="nut"><svg class="icon"><use href="#i-nut"/></svg><span>Nut</span></button>
+                      <button type="button" class="fun" data-fx="drop" data-job="shaft"><svg class="icon"><use href="#i-shaft"/></svg><span>Shaft</span></button>
+                      <button type="button" class="fun" data-fx="hop" data-job="bumper"><svg class="icon"><use href="#i-bumper"/></svg><span>Bumper</span></button>
+                    </p>
                     <figcaption>
                       Bimanual dexterous manipulation for automotive assembly, in miniature: tightening a nut, inserting a shaft, lifting a bumper. The motions here are scripted; the real ones are learned policies.
-                      <span class="toy-btns">
-                        <button type="button" class="toy-btn" data-job="nut">Nut</button>
-                        <button type="button" class="toy-btn" data-job="shaft">Shaft</button>
-                        <button type="button" class="toy-btn" data-job="bumper">Bumper</button>
-                      </span>
                     </figcaption>
                   </figure>
                 </li>
@@ -190,14 +241,17 @@
                     <strong>Infrastructure</strong>
                     <p>Deploy policies across four robot platforms, build teleoperation and data collection systems, and speed up training and inference with mixed precision, kernel fusion and TensorRT.</p>
                   </div>
-                  <figure class="toy" data-toy="teach">
+                  <figure class="toy" data-toy="teleop">
                     <div class="toy-stage">
-                      <canvas role="img" aria-label="A two-link arm is guided to targets by an operator, the motion is logged, a small network is trained on the log, and the arm then reaches targets on its own."></canvas>
+                      <canvas role="img" aria-label="A person standing behind an assembly line moves two controllers, and a two-armed robot copies the motion to tighten a nut, insert a shaft and lift a bumper. The robot's arms can be dragged."></canvas>
                       <p class="toy-hud" aria-hidden="true"></p>
                     </div>
+                    <p class="toy-play hint-live">
+                      <button type="button" class="fun fun-main" data-fx="shake" data-act="drive" aria-pressed="false"><svg class="icon"><use href="#i-pad"/></svg><span class="dyn">Take over</span></button>
+                    </p>
                     <figcaption>
-                      Teleoperate, log, train, deploy. Four demonstrations train a small network by behaviour cloning; the strokes show the policy it learned.
-                      <button type="button" class="toy-btn" data-act="teach">Teach it yourself</button>
+                      Teleoperation and data collection, in miniature. An operator drives the robot from behind the line while the head, wrist and ceiling cameras record, and every finished task is logged as a demonstration.
+                      <span class="hint hint-live">Take over and the robot's hand follows your pointer; near a part, the gripper snaps onto it. You can also just drag an arm.</span>
                     </figcaption>
                   </figure>
                 </li>
@@ -211,7 +265,7 @@
                       <form class="ask-form" role="search">
                         <label for="ask-q">Ask</label>
                         <input id="ask-q" type="text" inputmode="search" autocomplete="off" spellcheck="false" placeholder="this page anything">
-                        <button type="submit" class="toy-btn">Run</button>
+                        <button type="submit" class="fun">Run</button>
                       </form>
                       <div class="ask-chips">
                         <button type="button">MPPI</button>
@@ -245,6 +299,7 @@
                   <canvas role="img" aria-label="Seen from above, a wheeled robot with two arms drives along a grocery aisle, finds items past their date on the shelves and removes them."></canvas>
                   <p class="toy-hud" aria-hidden="true"></p>
                 </div>
+                <p class="toy-play hint-live"><button type="button" class="fun fun-main" data-fx="shake" data-act="spoil"><svg class="icon"><use href="#i-spoil"/></svg><span>Spoil something</span></button></p>
                 <figcaption>
                   The system in miniature, seen from above: a wheeled bimanual robot patrols a grocery aisle, detects food past its date and removes it.
                   <span class="hint">Click an item to expire it; the robot takes it once its cameras have seen it.</span>
@@ -267,6 +322,7 @@
                   <canvas role="img" aria-label="A point cloud of a soft block. A force presses on it and the cloud deforms according to the material's stiffness, Poisson's ratio and density."></canvas>
                   <p class="toy-hud" aria-hidden="true"></p>
                 </div>
+                <p class="toy-play"><button type="button" class="fun fun-main" data-fx="drop" data-act="poke"><svg class="icon"><use href="#i-poke"/></svg><span>Poke it</span></button></p>
                 <div class="knobs">
                   <label><span>Force</span><output></output><input type="range" data-k="F" min="0" max="100" step="1"></label>
                   <label><span>Young's modulus</span><output></output><input type="range" data-k="E" min="0" max="100" step="1"></label>
@@ -289,7 +345,7 @@
       <div class="wrap">
         <header class="section-head reveal">
           <span class="section-num">2</span>
-          <h2>Projects</h2>
+          <h2 data-letters>Projects</h2>
         </header>
 
         <div class="projects">
@@ -513,47 +569,47 @@
       <div class="wrap">
         <header class="section-head reveal">
           <span class="section-num">3</span>
-          <h2>Skills</h2>
+          <h2 data-letters>Skills</h2>
         </header>
 
         <div class="rows">
           <div class="row skill reveal">
             <h3 class="row-meta">Machine Learning</h3>
             <ul class="row-body keys">
-              <li>PyTorch</li><li>JAX</li><li>TensorFlow</li><li>NumPy</li>
-              <li>vLLM</li><li>SGLang</li><li>TensorRT</li><li>ONNX Runtime</li>
-              <li>Triton</li><li>FlashAttention</li>
+              <li><a href="https://pytorch.org/" target="_blank" rel="noopener">PyTorch</a></li><li><a href="https://docs.jax.dev/" target="_blank" rel="noopener">JAX</a></li><li><a href="https://www.tensorflow.org/" target="_blank" rel="noopener">TensorFlow</a></li><li><a href="https://numpy.org/" target="_blank" rel="noopener">NumPy</a></li>
+              <li><a href="https://vllm.ai/" target="_blank" rel="noopener">vLLM</a></li><li><a href="https://www.sglang.io/" target="_blank" rel="noopener">SGLang</a></li><li><a href="https://developer.nvidia.com/tensorrt" target="_blank" rel="noopener">TensorRT</a></li><li><a href="https://onnxruntime.ai/" target="_blank" rel="noopener">ONNX Runtime</a></li>
+              <li><a href="https://triton-lang.org/" target="_blank" rel="noopener">Triton</a></li><li><a href="https://github.com/Dao-AILab/flash-attention" target="_blank" rel="noopener">FlashAttention</a></li>
             </ul>
           </div>
 
           <div class="row skill reveal">
             <h3 class="row-meta">Robotics &amp; Simulation</h3>
             <ul class="row-body keys">
-              <li>ROS 2</li><li>MuJoCo</li><li>Isaac Lab</li><li>Isaac Sim</li>
-              <li>MoveIt 2</li><li>Nav2</li><li>LeRobot</li>
+              <li><a href="https://www.ros.org/" target="_blank" rel="noopener">ROS 2</a></li><li><a href="https://mujoco.org/" target="_blank" rel="noopener">MuJoCo</a></li><li><a href="https://isaac-sim.github.io/IsaacLab/" target="_blank" rel="noopener">Isaac Lab</a></li><li><a href="https://developer.nvidia.com/isaac/sim" target="_blank" rel="noopener">Isaac Sim</a></li>
+              <li><a href="https://moveit.ai/" target="_blank" rel="noopener">MoveIt 2</a></li><li><a href="https://nav2.org/" target="_blank" rel="noopener">Nav2</a></li><li><a href="https://huggingface.co/lerobot" target="_blank" rel="noopener">LeRobot</a></li>
             </ul>
           </div>
 
           <div class="row skill reveal">
             <h3 class="row-meta">Infrastructure</h3>
             <ul class="row-body keys">
-              <li>Docker</li><li>Kubernetes</li><li>Ray</li><li>Redis</li>
-              <li>Amazon EKS</li><li>AWS EC2/S3</li><li>Linux</li><li>Git</li><li>CI/CD</li>
+              <li><a href="https://www.docker.com/" target="_blank" rel="noopener">Docker</a></li><li><a href="https://kubernetes.io/" target="_blank" rel="noopener">Kubernetes</a></li><li><a href="https://www.ray.io/" target="_blank" rel="noopener">Ray</a></li><li><a href="https://redis.io/" target="_blank" rel="noopener">Redis</a></li>
+              <li><a href="https://aws.amazon.com/eks/" target="_blank" rel="noopener">Amazon EKS</a></li><li class="keys-two"><a href="https://aws.amazon.com/ec2/" target="_blank" rel="noopener">AWS EC2</a>/<a href="https://aws.amazon.com/s3/" target="_blank" rel="noopener">S3</a></li><li><a href="https://www.kernel.org/" target="_blank" rel="noopener">Linux</a></li><li><a href="https://git-scm.com/" target="_blank" rel="noopener">Git</a></li><li><a href="https://github.com/features/actions" target="_blank" rel="noopener">CI/CD</a></li>
             </ul>
           </div>
 
           <div class="row skill reveal">
             <h3 class="row-meta">Languages</h3>
             <ul class="row-body keys">
-              <li>Python</li><li>C++</li><li>SQL</li><li>MATLAB</li><li>Arduino</li>
+              <li><a href="https://www.python.org/" target="_blank" rel="noopener">Python</a></li><li><a href="https://isocpp.org/" target="_blank" rel="noopener">C++</a></li><li><a href="https://www.iso.org/standard/76583.html" target="_blank" rel="noopener">SQL</a></li><li><a href="https://www.mathworks.com/products/matlab.html" target="_blank" rel="noopener">MATLAB</a></li><li><a href="https://www.arduino.cc/" target="_blank" rel="noopener">Arduino</a></li>
             </ul>
           </div>
 
           <div class="row skill reveal">
             <h3 class="row-meta">Mechanical Design</h3>
             <ul class="row-body keys">
-              <li>SolidWorks</li><li>AutoCAD</li><li>CATIA</li><li>UG NX</li>
-              <li>ANSYS</li><li>3D Printing</li>
+              <li><a href="https://www.solidworks.com/" target="_blank" rel="noopener">SolidWorks</a></li><li><a href="https://www.autodesk.com/products/autocad/overview" target="_blank" rel="noopener">AutoCAD</a></li><li><a href="https://www.3ds.com/products/catia" target="_blank" rel="noopener">CATIA</a></li><li><a href="https://www.siemens.com/en-us/products/cad-cam-software/" target="_blank" rel="noopener">UG NX</a></li>
+              <li><a href="https://www.ansys.com/" target="_blank" rel="noopener">ANSYS</a></li><li><a href="https://www.iso.org/committee/629086.html" target="_blank" rel="noopener">3D Printing</a></li>
             </ul>
           </div>
         </div>
@@ -565,7 +621,7 @@
       <div class="wrap">
         <header class="section-head reveal">
           <span class="section-num">4</span>
-          <h2>Education</h2>
+          <h2 data-letters>Education</h2>
         </header>
 
         <div class="rows">
@@ -624,7 +680,7 @@
   <footer class="footer">
     <div class="wrap footer-inner">
       <div class="footer-id">
-        <p class="footer-name">Yuzhou <em>(Joe)</em> Chen</p>
+        <p class="footer-name" data-letters=".footer">Yuzhou <em>(Joe)</em> Chen</p>
         <p class="footer-note">© <span id="year">2026</span> · Troy, MI</p>
       </div>
       <nav class="footer-links" aria-label="Elsewhere">
