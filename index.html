@@ -10,29 +10,58 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://yz-c.com/">
   <meta property="og:image" content="https://yz-c.com/profile.jpeg">
-  <meta name="theme-color" content="#ffffff">
-  <link rel="icon" type="image/png" href="icon.png">
+  <meta name="theme-color" content="#f5f6f3">
+  <link rel="icon" type="image/png" href="assets/site/favicon.png">
+  <link rel="apple-touch-icon" href="assets/site/apple-touch-icon.png">
+
+  <!-- Apply a saved theme before first paint -->
+  <script>
+    (function () {
+      var d = document.documentElement;
+      d.classList.add("js");
+      try {
+        var t = localStorage.getItem("theme");
+        if (t === "light" || t === "dark") d.dataset.theme = t;
+      } catch (e) {}
+    })();
+  </script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..600&family=Geist+Mono:wght@400..500&family=Newsreader:ital,opsz,wght@0,6..72,300..600;1,6..72,300..600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500&text=%E9%99%88%E7%A6%B9%E8%88%9F&display=swap">
   <link rel="stylesheet" href="style.css">
-  <script>document.documentElement.classList.add("js");</script>
+  <script src="planner.js" defer></script>
+  <script src="main.js" defer></script>
 </head>
-<body>
+<body id="top">
+
+  <!-- Icon sprite -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="i-arrow" viewBox="0 0 16 16"><path d="M4.5 11.5 11.5 4.5M5.5 4.5h6v6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-up" viewBox="0 0 16 16"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 16 16"><path d="M8 14.5s4.5-4.2 4.5-8a4.5 4.5 0 0 0-9 0c0 3.8 4.5 8 4.5 8Z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><circle cx="8" cy="6.5" r="1.6" fill="currentColor"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 16 16"><path d="M13.5 9.7A5.8 5.8 0 0 1 6.3 2.5a5.8 5.8 0 1 0 7.2 7.2Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></symbol>
+    <symbol id="i-github" viewBox="0 0 24 24"><path fill="currentColor" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C2.422 18.07 1.633 17.7 1.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></symbol>
+    <symbol id="i-linkedin" viewBox="0 0 24 24"><path fill="currentColor" d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></symbol>
+    <symbol id="i-orcid" viewBox="0 0 24 24"><path fill="currentColor" d="M12 0C5.372 0 0 5.372 0 12s5.372 12 12 12 12-5.372 12-12S18.628 0 12 0zM7.369 4.378c.525 0 .947.431.947.947s-.422.947-.947.947a.95.95 0 0 1-.947-.947c0-.525.422-.947.947-.947zm-.722 3.038h1.444v10.041H6.647V7.416zm3.562 0h3.9c3.712 0 5.344 2.653 5.344 5.025 0 2.578-2.016 5.025-5.325 5.025h-3.919V7.416zm1.444 1.303v7.444h2.297c3.272 0 4.022-2.484 4.022-3.722 0-2.016-1.284-3.722-4.097-3.722h-2.222z"/></symbol>
+  </svg>
 
   <!-- Navigation -->
-  <header class="nav" id="top">
-    <div class="nav-inner">
-      <a href="#about" class="nav-brand">Yuzhou Chen</a>
+  <header class="nav">
+    <div class="wrap nav-inner">
+      <a href="#top" class="nav-brand">Yuzhou Chen</a>
       <nav class="nav-links" aria-label="Sections">
-        <a href="#about">About</a>
         <a href="#experience">Experience</a>
         <a href="#projects">Projects</a>
         <a href="#skills">Skills</a>
         <a href="#education">Education</a>
       </nav>
+      <button type="button" class="theme-toggle" aria-label="Switch theme">
+        <svg class="icon icon-sun"><use href="#i-sun"/></svg>
+        <svg class="icon icon-moon"><use href="#i-moon"/></svg>
+      </button>
     </div>
   </header>
 
@@ -40,21 +69,21 @@
 
     <!-- About -->
     <section id="about" class="hero">
-      <div class="container hero-inner">
-        <div class="hero-text reveal">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
           <p class="eyebrow">Machine Learning Software Engineer · Magna International</p>
-          <h1>Yuzhou (Joe) Chen <span class="name-zh" lang="zh">陈禹舟</span></h1>
+          <h1>Yuzhou <em>(Joe)</em> Chen <span class="name-zh" lang="zh-Hans">陈禹舟</span></h1>
           <p class="lead">
             I build robot foundation models, including vision-language-action models, world models
             and reinforcement learning policies, and take them from training to real hardware.
           </p>
-          <p>
+          <p class="hero-more">
             I work across the full stack: large-scale training, fast inference, real-world data
             collection, and the agentic systems that coordinate models. Before Magna, I studied
             machine learning and robotics at the University of Michigan.
           </p>
 
-          <ul class="chips" aria-label="Research interests">
+          <ul class="focus" aria-label="Research interests">
             <li>Foundation Models</li>
             <li>VLA &amp; World Models</li>
             <li>Reinforcement Learning</li>
@@ -63,120 +92,163 @@
 
           <div class="socials">
             <a class="btn btn-primary" href="https://github.com/yzyzchen/" target="_blank" rel="noopener">
-              <i class="fab fa-github"></i> GitHub
+              <svg class="icon"><use href="#i-github"/></svg> GitHub
             </a>
             <a class="btn" href="https://www.linkedin.com/in/yzcc/" target="_blank" rel="noopener">
-              <i class="fab fa-linkedin"></i> LinkedIn
+              <svg class="icon"><use href="#i-linkedin"/></svg> LinkedIn
             </a>
             <a class="btn" href="https://orcid.org/0009-0009-0819-3533" target="_blank" rel="noopener">
-              <i class="fab fa-orcid"></i> ORCID
+              <svg class="icon"><use href="#i-orcid"/></svg> ORCID
             </a>
-            <span class="location"><i class="fas fa-location-dot"></i> Troy, MI</span>
           </div>
         </div>
 
-        <div class="hero-photo reveal">
-          <img src="profile.jpeg" alt="Portrait of Yuzhou Chen" width="1735" height="1679">
-        </div>
+        <figure class="portrait">
+          <picture>
+            <source srcset="assets/site/portrait.webp" type="image/webp">
+            <img src="assets/site/portrait.jpg" alt="Portrait of Yuzhou Chen" width="800" height="774" fetchpriority="high">
+          </picture>
+          <figcaption><svg class="icon"><use href="#i-pin"/></svg> Troy, MI</figcaption>
+        </figure>
+      </div>
+
+      <!-- Fig. 1: live planner -->
+      <div class="stage">
+        <canvas id="planner" role="img" aria-label="Live simulation: a small robot plans its way around obstacles toward a goal by sampling many candidate paths."></canvas>
+      </div>
+      <div class="wrap stage-foot">
+        <p class="stage-caption">
+          <span class="fig-label">Fig. 1</span>
+          MPPI, running live in your browser. The robot samples 56 rollouts over a 1.3&nbsp;s horizon
+          and follows their cost-weighted average.
+          <span class="hint hint-mouse">Move your cursor to set the goal.</span>
+          <span class="hint hint-touch">Tap the figure to set the goal.</span>
+          <span class="hint hint-still">Shown as a still frame because your system asks for reduced motion.</span>
+        </p>
+        <p class="stage-legend" aria-hidden="true">
+          <span><i class="key key-plan"></i>Plan</span>
+          <span><i class="key key-rollout"></i>Sampled rollouts</span>
+          <span><i class="key key-goal"></i>Goal</span>
+        </p>
       </div>
     </section>
 
     <!-- Experience -->
     <section id="experience" class="section">
-      <div class="container">
-        <h2 class="section-title reveal">Experience</h2>
+      <div class="wrap">
+        <header class="section-head reveal">
+          <span class="section-num">1</span>
+          <h2>Experience</h2>
+        </header>
 
-        <div class="timeline">
-          <article class="role reveal">
-            <div class="role-head">
-              <div>
-                <h3>Magna International</h3>
-                <p class="role-title">Machine Learning Software Engineer · R&amp;D Corporate</p>
-              </div>
-              <p class="role-meta">Jun 2025 – Present<br><span>Troy, MI</span></p>
+        <div class="rows">
+          <article class="row role reveal">
+            <div class="row-meta">
+              <p class="when">Jun 2025 – Present</p>
+              <p class="where">Troy, MI</p>
+              <p class="now"><i></i>Current</p>
             </div>
-            <ul class="role-points">
-              <li><strong>Robot learning.</strong> Develop VLA models, world models and RL policies, including humanoid whole-body control, and transfer them from simulation to real robots.</li>
-              <li><strong>Infrastructure.</strong> Deploy policies across four robot platforms, build teleoperation and data collection systems, and speed up training and inference with mixed precision, kernel fusion and TensorRT.</li>
-              <li><strong>Agentic systems.</strong> Design multi-agent retrieval and analysis systems over large multimodal document collections, with guardrails for safe tool use.</li>
-            </ul>
+            <div class="row-body">
+              <h3>Magna International</h3>
+              <p class="role-title">Machine Learning Software Engineer · R&amp;D Corporate</p>
+              <ul class="pillars">
+                <li><strong>Robot learning</strong> Develop VLA models, world models and RL policies, including humanoid whole-body control, and transfer them from simulation to real robots.</li>
+                <li><strong>Infrastructure</strong> Deploy policies across four robot platforms, build teleoperation and data collection systems, and speed up training and inference with mixed precision, kernel fusion and TensorRT.</li>
+                <li><strong>Agentic systems</strong> Design multi-agent retrieval and analysis systems over large multimodal document collections, with guardrails for safe tool use.</li>
+              </ul>
+            </div>
           </article>
 
-          <article class="role reveal">
-            <div class="role-head">
-              <div>
-                <h3>University of Michigan, MMint Lab</h3>
-                <p class="role-title">Research Assistant · Robotics Department</p>
-              </div>
-              <p class="role-meta">Sep 2024 – May 2025<br><span>Ann Arbor, MI</span></p>
+          <article class="row role reveal">
+            <div class="row-meta">
+              <p class="when">Sep 2024 – May 2025</p>
+              <p class="where">Ann Arbor, MI</p>
             </div>
-            <ul class="role-points">
-              <li>Built an autonomous mobile manipulation system combining SLAM, 3D reconstruction, semantic segmentation and grasp planning, reaching 97% pick success over 100 trials.</li>
-            </ul>
+            <div class="row-body">
+              <h3>University of Michigan, MMint Lab</h3>
+              <p class="role-title">Research Assistant · Robotics Department</p>
+              <p class="role-text">Built an autonomous mobile manipulation system combining SLAM, 3D reconstruction, semantic segmentation and grasp planning, reaching 97% pick success over 100 trials.</p>
+            </div>
           </article>
 
-          <article class="role reveal">
-            <div class="role-head">
-              <div>
-                <h3>Jilin University, MEMS Lab</h3>
-                <p class="role-title">Robotics Software Engineer · Mechanical and Aerospace Engineering</p>
-              </div>
-              <p class="role-meta">Oct 2021 – Jun 2022<br><span>Changchun, China</span></p>
+          <article class="row role reveal">
+            <div class="row-meta">
+              <p class="when">Oct 2021 – Jun 2022</p>
+              <p class="where">Changchun, China</p>
             </div>
-            <ul class="role-points">
-              <li>Developed a multimodal manipulation framework fusing tactile sensing, point clouds and learned deformable-object physics, cutting prediction error by 15%.</li>
-            </ul>
+            <div class="row-body">
+              <h3>Jilin University, MEMS Lab</h3>
+              <p class="role-title">Robotics Software Engineer · Mechanical and Aerospace Engineering</p>
+              <p class="role-text">Developed a multimodal manipulation framework fusing tactile sensing, point clouds and learned deformable-object physics, cutting prediction error by 15%.</p>
+            </div>
           </article>
         </div>
       </div>
     </section>
 
     <!-- Projects -->
-    <section id="projects" class="section section-alt">
-      <div class="container">
-        <h2 class="section-title reveal">Projects</h2>
+    <section id="projects" class="section">
+      <div class="wrap">
+        <header class="section-head reveal">
+          <span class="section-num">2</span>
+          <h2>Projects</h2>
+        </header>
 
         <div class="projects">
 
           <!-- Full-Stack Chat Engine with RAG -->
           <article class="project reveal">
-            <h3><a href="https://youtube.com/shorts/szAyOrAVjIA" target="_blank" rel="noopener">Full-Stack Chat Engine with RAG <i class="fas fa-arrow-up-right-from-square"></i></a></h3>
-            <p>A full-stack chat engine that runs a local LLM with a retrieval-augmented generation pipeline, answering both domain-specific and general questions.</p>
-            <div class="media media-single">
-              <figure>
+            <div class="project-text">
+              <p class="tags">Local LLM · RAG</p>
+              <h3><a href="https://youtube.com/shorts/szAyOrAVjIA" target="_blank" rel="noopener">Full-Stack Chat Engine with RAG</a></h3>
+              <p>A full-stack chat engine that runs a local LLM with a retrieval-augmented generation pipeline, answering both domain-specific and general questions.</p>
+              <a class="more" href="https://youtube.com/shorts/szAyOrAVjIA" target="_blank" rel="noopener">Watch on YouTube <svg class="icon"><use href="#i-arrow"/></svg></a>
+            </div>
+            <div class="figs" style="--row-ar: 0.5625; --max-h: 500px">
+              <figure style="--ar: 9/16">
                 <iframe
-                  class="video"
+                  class="shot"
                   src="https://www.youtube.com/embed/szAyOrAVjIA?autoplay=1&mute=1&loop=1&playlist=szAyOrAVjIA&rel=0"
                   title="Full-Stack Chat Engine with RAG Demo"
                   loading="lazy"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                   allowfullscreen></iframe>
+                <figcaption>Chat engine demo</figcaption>
               </figure>
             </div>
           </article>
 
           <!-- Interpolation and Blending based Motion Smoothing -->
           <article class="project reveal">
-            <h3><a href="https://github.com/yzyzchen/Motion-Smoothing-for-VLA-DP.git" target="_blank" rel="noopener">Interpolation and Blending based Motion Smoothing <i class="fas fa-arrow-up-right-from-square"></i></a></h3>
-            <p>Interpolation and blending between predicted action chunks for VLA and Diffusion Policy controllers, reducing inference latency and producing smoother executed motion.</p>
-            <div class="media media-single">
-              <figure>
-                <img src="assets/motion-smooting-2.png" width="1162" height="950" alt="Motion smoothing" loading="lazy" decoding="async">
+            <div class="project-text">
+              <p class="tags">VLA · Diffusion Policy</p>
+              <h3><a href="https://github.com/yzyzchen/Motion-Smoothing-for-VLA-DP.git" target="_blank" rel="noopener">Interpolation and Blending based Motion Smoothing</a></h3>
+              <p>Interpolation and blending between predicted action chunks for VLA and Diffusion Policy controllers, reducing inference latency and producing smoother executed motion.</p>
+              <a class="more" href="https://github.com/yzyzchen/Motion-Smoothing-for-VLA-DP.git" target="_blank" rel="noopener">View code <svg class="icon"><use href="#i-arrow"/></svg></a>
+            </div>
+            <div class="figs" style="--row-ar: 1.2232; --max-h: 440px">
+              <figure style="--ar: 1162/950">
+                <button type="button" class="zoom"><img class="shot" src="assets/motion-smooting-2.png" width="1162" height="950" alt="Plots of raw action chunks against the blended action for two blending settings" loading="lazy" decoding="async"></button>
+                <figcaption>Raw action chunks and the blended action</figcaption>
               </figure>
             </div>
           </article>
 
           <!-- Bayesian Optimization for Multi-Body Manipulation -->
           <article class="project reveal">
-            <h3><a href="https://github.com/yzyzchen/Learning-Multi-Body-Manipulation-with-Bayesian-Optimizationl.git" target="_blank" rel="noopener">Bayesian Optimization for Learning-Based Multi-Body Manipulation <i class="fas fa-arrow-up-right-from-square"></i></a></h3>
-            <p>Learned the dynamics of indirect pushing, where a robot moves a target object to a goal through an intermediate object, and planned trajectories with <b>MPPI</b> tuned by <b>Bayesian Optimization</b>.</p>
-            <div class="media">
-              <figure>
-                <img src="assets/multi.gif" width="400" height="330" alt="Multi-body pushing" loading="lazy" decoding="async">
+            <div class="project-text">
+              <p class="tags">MPPI · Bayesian Optimization</p>
+              <h3><a href="https://github.com/yzyzchen/Learning-Multi-Body-Manipulation-with-Bayesian-Optimizationl.git" target="_blank" rel="noopener">Bayesian Optimization for Learning-Based Multi-Body Manipulation</a></h3>
+              <p>Learned the dynamics of indirect pushing, where a robot moves a target object to a goal through an intermediate object, and planned trajectories with <b>MPPI</b> tuned by <b>Bayesian Optimization</b>.</p>
+              <a class="more" href="https://github.com/yzyzchen/Learning-Multi-Body-Manipulation-with-Bayesian-Optimizationl.git" target="_blank" rel="noopener">View code <svg class="icon"><use href="#i-arrow"/></svg></a>
+            </div>
+            <div class="figs figs-pair" style="--row-ar: 2.4037">
+              <figure style="--ar: 400/330">
+                <button type="button" class="zoom"><video class="shot" width="400" height="330" poster="assets/video/multi-body.webp" muted loop playsinline preload="none" aria-label="Multi-body pushing"><source src="assets/video/multi-body.mp4" type="video/mp4"></video></button>
                 <figcaption>Obstacle free</figcaption>
               </figure>
-              <figure>
-                <img src="assets/multi_obstacle.gif" width="398" height="334" alt="Multi-body pushing with obstacles" loading="lazy" decoding="async">
+              <figure style="--ar: 398/334">
+                <button type="button" class="zoom"><video class="shot" width="398" height="334" poster="assets/video/multi-body-obstacle.webp" muted loop playsinline preload="none" aria-label="Multi-body pushing with obstacles"><source src="assets/video/multi-body-obstacle.mp4" type="video/mp4"></video></button>
                 <figcaption>Obstacle aware</figcaption>
               </figure>
             </div>
@@ -184,15 +256,19 @@
 
           <!-- PPO & Diffusion Policy -->
           <article class="project reveal">
-            <h3><a href="https://github.com/yzyzchen/Learning-Based-Motion-Planning-and-Control-for-Robotics" target="_blank" rel="noopener">Learning-Based Robot Planning with PPO and Diffusion Policy <i class="fas fa-arrow-up-right-from-square"></i></a></h3>
-            <p>Implemented and compared <b>PPO</b> and <b>Diffusion Policy</b> for robot motion planning and control in continuous-action manipulation tasks.</p>
-            <div class="media">
-              <figure>
-                <img src="assets/PPO.gif" width="800" height="800" alt="PPO demo" loading="lazy" decoding="async">
+            <div class="project-text">
+              <p class="tags">PPO · Diffusion Policy</p>
+              <h3><a href="https://github.com/yzyzchen/Learning-Based-Motion-Planning-and-Control-for-Robotics" target="_blank" rel="noopener">Learning-Based Robot Planning with PPO and Diffusion Policy</a></h3>
+              <p>Implemented and compared <b>PPO</b> and <b>Diffusion Policy</b> for robot motion planning and control in continuous-action manipulation tasks.</p>
+              <a class="more" href="https://github.com/yzyzchen/Learning-Based-Motion-Planning-and-Control-for-Robotics" target="_blank" rel="noopener">View code <svg class="icon"><use href="#i-arrow"/></svg></a>
+            </div>
+            <div class="figs figs-pair" style="--row-ar: 2">
+              <figure style="--ar: 1/1">
+                <button type="button" class="zoom"><video class="shot" width="800" height="800" poster="assets/video/ppo.webp" muted loop playsinline preload="none" aria-label="PPO demo"><source src="assets/video/ppo.mp4" type="video/mp4"></video></button>
                 <figcaption>PPO</figcaption>
               </figure>
-              <figure>
-                <img src="assets/DP.gif" width="800" height="800" alt="Diffusion Policy demo" loading="lazy" decoding="async">
+              <figure style="--ar: 1/1">
+                <button type="button" class="zoom"><video class="shot" width="800" height="800" poster="assets/video/diffusion-policy.webp" muted loop playsinline preload="none" aria-label="Diffusion Policy demo"><source src="assets/video/diffusion-policy.mp4" type="video/mp4"></video></button>
                 <figcaption>Diffusion Policy</figcaption>
               </figure>
             </div>
@@ -200,15 +276,19 @@
 
           <!-- IsaacSim -->
           <article class="project reveal">
-            <h3><a href="https://github.com/yzyzchen/" target="_blank" rel="noopener">3D Semantic Perception for Robotics in Simulated Aircraft Cabins <i class="fas fa-arrow-up-right-from-square"></i></a></h3>
-            <p>A simulation pipeline in <b>Isaac Sim</b> for 3D reconstruction and semantic perception in cluttered aircraft cabin environments.</p>
-            <div class="media media-wide">
-              <figure>
-                <img src="assets/IsaacSim.gif" width="600" height="842" alt="3D reconstruction" loading="lazy" decoding="async">
-                <figcaption>3D Reconstruction</figcaption>
+            <div class="project-text">
+              <p class="tags">Isaac Sim · 3D Reconstruction</p>
+              <h3><a href="https://github.com/yzyzchen/" target="_blank" rel="noopener">3D Semantic Perception for Robotics in Simulated Aircraft Cabins</a></h3>
+              <p>A simulation pipeline in <b>Isaac Sim</b> for 3D reconstruction and semantic perception in cluttered aircraft cabin environments.</p>
+              <a class="more" href="https://github.com/yzyzchen/" target="_blank" rel="noopener">GitHub <svg class="icon"><use href="#i-arrow"/></svg></a>
+            </div>
+            <div class="figs figs-pair figs-keep" style="--row-ar: 1.8057">
+              <figure style="--ar: 600/842">
+                <button type="button" class="zoom"><video class="shot" width="600" height="842" poster="assets/video/isaac-reconstruction.webp" muted loop playsinline preload="none" aria-label="3D reconstruction"><source src="assets/video/isaac-reconstruction.mp4" type="video/mp4"></video></button>
+                <figcaption>3D reconstruction</figcaption>
               </figure>
-              <figure>
-                <img src="assets/IsaacSim.png" width="1010" height="924" alt="Isaac Sim environment" loading="lazy" decoding="async">
+              <figure style="--ar: 1010/924">
+                <button type="button" class="zoom"><img class="shot" src="assets/IsaacSim.png" width="1010" height="924" alt="Isaac Sim environment" loading="lazy" decoding="async"></button>
                 <figcaption>Environment in Isaac Sim</figcaption>
               </figure>
             </div>
@@ -216,31 +296,39 @@
 
           <!-- VAE-MPPI -->
           <article class="project reveal">
-            <h3><a href="https://github.com/yzyzchen/Learning-Based-Motion-Planning-and-Control-for-Robotics" target="_blank" rel="noopener">Vision-Based Robot Control in Latent Space <i class="fas fa-arrow-up-right-from-square"></i></a></h3>
-            <p>Encoded raw image observations into a latent space with a <b>Variational Autoencoder</b> and ran <b>MPPI</b> control directly in that space.</p>
-            <div class="media media-wide">
-              <figure>
-                <img src="assets/VAE.gif" width="800" height="800" alt="VAE latent control demo" loading="lazy" decoding="async">
-                <figcaption>VAE Latent Control Demo</figcaption>
+            <div class="project-text">
+              <p class="tags">VAE · MPPI</p>
+              <h3><a href="https://github.com/yzyzchen/Learning-Based-Motion-Planning-and-Control-for-Robotics" target="_blank" rel="noopener">Vision-Based Robot Control in Latent Space</a></h3>
+              <p>Encoded raw image observations into a latent space with a <b>Variational Autoencoder</b> and ran <b>MPPI</b> control directly in that space.</p>
+              <a class="more" href="https://github.com/yzyzchen/Learning-Based-Motion-Planning-and-Control-for-Robotics" target="_blank" rel="noopener">View code <svg class="icon"><use href="#i-arrow"/></svg></a>
+            </div>
+            <div class="figs figs-pair" style="--row-ar: 2.5082">
+              <figure style="--ar: 1/1">
+                <button type="button" class="zoom"><video class="shot" width="800" height="800" poster="assets/video/vae-latent-control.webp" muted loop playsinline preload="none" aria-label="VAE latent control demo"><source src="assets/video/vae-latent-control.mp4" type="video/mp4"></video></button>
+                <figcaption>VAE latent control demo</figcaption>
               </figure>
-              <figure>
-                <img src="assets/VAE.png" width="478" height="317" alt="State image input" loading="lazy" decoding="async">
-                <figcaption>State Image Input</figcaption>
+              <figure style="--ar: 739/490">
+                <button type="button" class="zoom"><img class="shot" src="assets/VAE_raw.png" width="739" height="490" alt="State image input" loading="lazy" decoding="async"></button>
+                <figcaption>State image input</figcaption>
               </figure>
             </div>
           </article>
 
           <!-- GP-MPPI -->
           <article class="project reveal">
-            <h3><a href="https://github.com/yzyzchen/Learning-Based-Motion-Planning-and-Control-for-Robotics" target="_blank" rel="noopener">Gaussian Process Based Robot Pushing with Obstacle Avoidance <i class="fas fa-arrow-up-right-from-square"></i></a></h3>
-            <p>Modeled uncertain pushing dynamics with a <b>Gaussian Process</b> and used <b>MPPI</b> to push objects around obstacles under that uncertainty.</p>
-            <div class="media media-wide">
-              <figure>
-                <img src="assets/GP.gif" width="800" height="800" alt="GP-based pushing demo" loading="lazy" decoding="async">
-                <figcaption>GP-Based Pushing Demo</figcaption>
+            <div class="project-text">
+              <p class="tags">Gaussian Process · MPPI</p>
+              <h3><a href="https://github.com/yzyzchen/Learning-Based-Motion-Planning-and-Control-for-Robotics" target="_blank" rel="noopener">Gaussian Process Based Robot Pushing with Obstacle Avoidance</a></h3>
+              <p>Modeled uncertain pushing dynamics with a <b>Gaussian Process</b> and used <b>MPPI</b> to push objects around obstacles under that uncertainty.</p>
+              <a class="more" href="https://github.com/yzyzchen/Learning-Based-Motion-Planning-and-Control-for-Robotics" target="_blank" rel="noopener">View code <svg class="icon"><use href="#i-arrow"/></svg></a>
+            </div>
+            <div class="figs figs-pair" style="--row-ar: 2.3099">
+              <figure style="--ar: 1/1">
+                <button type="button" class="zoom"><video class="shot" width="800" height="800" poster="assets/video/gp-pushing.webp" muted loop playsinline preload="none" aria-label="GP-based pushing demo"><source src="assets/video/gp-pushing.mp4" type="video/mp4"></video></button>
+                <figcaption>GP-based pushing demo</figcaption>
               </figure>
-              <figure>
-                <img src="assets/GP.png" width="300" height="229" alt="GP prediction" loading="lazy" decoding="async">
+              <figure style="--ar: 596/455">
+                <button type="button" class="zoom"><img class="shot" src="assets/GP_raw.png" width="596" height="455" alt="GP prediction" loading="lazy" decoding="async"></button>
                 <figcaption>Prediction with GP</figcaption>
               </figure>
             </div>
@@ -248,15 +336,19 @@
 
           <!-- BotLab -->
           <article class="project reveal">
-            <h3><a href="https://github.com/yzyzchen/BotLab-Autonomous-Mobile-Robot" target="_blank" rel="noopener">BotLab Autonomous Mobile Robot <i class="fas fa-arrow-up-right-from-square"></i></a></h3>
-            <p>A differential-drive robot with a 2D LiDAR that maps its surroundings with SLAM, plans paths with A*, and transports blocks autonomously.</p>
-            <div class="media media-wide">
-              <figure>
-                <img src="assets/Botlab.gif" width="300" height="417" alt="BotLab auto-navigation" loading="lazy" decoding="async">
+            <div class="project-text">
+              <p class="tags">SLAM · A* · LiDAR</p>
+              <h3><a href="https://github.com/yzyzchen/BotLab-Autonomous-Mobile-Robot" target="_blank" rel="noopener">BotLab Autonomous Mobile Robot</a></h3>
+              <p>A differential-drive robot with a 2D LiDAR that maps its surroundings with SLAM, plans paths with A*, and transports blocks autonomously.</p>
+              <a class="more" href="https://github.com/yzyzchen/BotLab-Autonomous-Mobile-Robot" target="_blank" rel="noopener">View code <svg class="icon"><use href="#i-arrow"/></svg></a>
+            </div>
+            <div class="figs figs-pair" style="--row-ar: 2.2548">
+              <figure style="--ar: 300/417">
+                <button type="button" class="zoom"><video class="shot" width="300" height="417" poster="assets/video/botlab.webp" muted loop playsinline preload="none" aria-label="BotLab auto-navigation"><source src="assets/video/botlab.mp4" type="video/mp4"></video></button>
                 <figcaption>Auto-navigation</figcaption>
               </figure>
-              <figure>
-                <img src="assets/SLAM.png" width="480" height="313" alt="SLAM map" loading="lazy" decoding="async">
+              <figure style="--ar: 960/625">
+                <button type="button" class="zoom"><img class="shot" src="assets/site/slam.webp" width="960" height="625" alt="SLAM map" loading="lazy" decoding="async"></button>
                 <figcaption>SLAM</figcaption>
               </figure>
             </div>
@@ -264,15 +356,19 @@
 
           <!-- ArmLab -->
           <article class="project reveal">
-            <h3><a href="https://github.com/yzyzchen/ArmLab-5dof-robotics-suite" target="_blank" rel="noopener">ArmLab 5-DOF Robotics Suite <i class="fas fa-arrow-up-right-from-square"></i></a></h3>
-            <p>Autonomy for a 5-DOF robotic arm: camera-based object detection, forward and inverse kinematics, and path planning to pick up and stack objects.</p>
-            <div class="media">
-              <figure>
-                <img src="assets/Armlab.gif" width="300" height="415" alt="ArmLab auto-stacking" loading="lazy" decoding="async">
+            <div class="project-text">
+              <p class="tags">Object Detection · Kinematics · Path Planning</p>
+              <h3><a href="https://github.com/yzyzchen/ArmLab-5dof-robotics-suite" target="_blank" rel="noopener">ArmLab 5-DOF Robotics Suite</a></h3>
+              <p>Autonomy for a 5-DOF robotic arm: camera-based object detection, forward and inverse kinematics, and path planning to pick up and stack objects.</p>
+              <a class="more" href="https://github.com/yzyzchen/ArmLab-5dof-robotics-suite" target="_blank" rel="noopener">View code <svg class="icon"><use href="#i-arrow"/></svg></a>
+            </div>
+            <div class="figs figs-pair figs-keep" style="--row-ar: 1.4606; --max-h: 420px">
+              <figure style="--ar: 300/415">
+                <button type="button" class="zoom"><video class="shot" width="300" height="415" poster="assets/video/armlab.webp" muted loop playsinline preload="none" aria-label="ArmLab auto-stacking"><source src="assets/video/armlab.mp4" type="video/mp4"></video></button>
                 <figcaption>Auto-stacking</figcaption>
               </figure>
-              <figure>
-                <img src="assets/Armlab_env.png" width="512" height="694" alt="ArmLab environment" loading="lazy" decoding="async">
+              <figure style="--ar: 512/694">
+                <button type="button" class="zoom"><img class="shot" src="assets/Armlab_env.png" width="512" height="694" alt="ArmLab environment" loading="lazy" decoding="async"></button>
                 <figcaption>Environment</figcaption>
               </figure>
             </div>
@@ -280,22 +376,32 @@
 
           <!-- Sequential Manipulation in PyBullet -->
           <article class="project reveal">
-            <h3><a href="https://github.com/yzyzchen/Sequential-Manipulation-for-Tower-Stacking-PyBullet" target="_blank" rel="noopener">Sequential Manipulation in PyBullet <i class="fas fa-arrow-up-right-from-square"></i></a></h3>
-            <p>Sequenced pushing and grasping primitives to build towers from objects in simulation.</p>
-            <div class="media media-single">
-              <figure>
-                <img src="assets/3.gif" width="357" height="308" alt="Tower stacking in PyBullet" loading="lazy" decoding="async">
+            <div class="project-text">
+              <p class="tags">PyBullet · Pushing &amp; Grasping</p>
+              <h3><a href="https://github.com/yzyzchen/Sequential-Manipulation-for-Tower-Stacking-PyBullet" target="_blank" rel="noopener">Sequential Manipulation in PyBullet</a></h3>
+              <p>Sequenced pushing and grasping primitives to build towers from objects in simulation.</p>
+              <a class="more" href="https://github.com/yzyzchen/Sequential-Manipulation-for-Tower-Stacking-PyBullet" target="_blank" rel="noopener">View code <svg class="icon"><use href="#i-arrow"/></svg></a>
+            </div>
+            <div class="figs" style="--row-ar: 1.1591; --max-h: 340px">
+              <figure style="--ar: 357/308">
+                <button type="button" class="zoom"><video class="shot" width="357" height="308" poster="assets/video/tower-stacking.webp" muted loop playsinline preload="none" aria-label="Tower stacking in PyBullet"><source src="assets/video/tower-stacking.mp4" type="video/mp4"></video></button>
+                <figcaption>Tower stacking</figcaption>
               </figure>
             </div>
           </article>
 
           <!-- Autonomous Racing & Obstacle Avoidance -->
           <article class="project reveal">
-            <h3><a href="https://github.com/yzyzchen/Autonomous-Racing-Control-with-Obstacle-Avoidance-MPC" target="_blank" rel="noopener">Autonomous Racing &amp; Obstacle Avoidance <i class="fas fa-arrow-up-right-from-square"></i></a></h3>
-            <p>Model predictive control for high-speed autonomous racing with built-in obstacle avoidance.</p>
-            <div class="media media-single">
-              <figure>
-                <img src="assets/MPC.gif" width="480" height="324" alt="Autonomous racing control" loading="lazy" decoding="async">
+            <div class="project-text">
+              <p class="tags">MPC · Obstacle Avoidance</p>
+              <h3><a href="https://github.com/yzyzchen/Autonomous-Racing-Control-with-Obstacle-Avoidance-MPC" target="_blank" rel="noopener">Autonomous Racing &amp; Obstacle Avoidance</a></h3>
+              <p>Model predictive control for high-speed autonomous racing with built-in obstacle avoidance.</p>
+              <a class="more" href="https://github.com/yzyzchen/Autonomous-Racing-Control-with-Obstacle-Avoidance-MPC" target="_blank" rel="noopener">View code <svg class="icon"><use href="#i-arrow"/></svg></a>
+            </div>
+            <div class="figs" style="--row-ar: 1.4815; --max-h: 360px">
+              <figure style="--ar: 480/324">
+                <button type="button" class="zoom"><video class="shot" width="480" height="324" poster="assets/video/mpc-racing.webp" muted loop playsinline preload="none" aria-label="Autonomous racing control"><source src="assets/video/mpc-racing.mp4" type="video/mp4"></video></button>
+                <figcaption>Autonomous racing control</figcaption>
               </figure>
             </div>
           </article>
@@ -306,45 +412,48 @@
 
     <!-- Skills -->
     <section id="skills" class="section">
-      <div class="container">
-        <h2 class="section-title reveal">Skills</h2>
+      <div class="wrap">
+        <header class="section-head reveal">
+          <span class="section-num">3</span>
+          <h2>Skills</h2>
+        </header>
 
-        <div class="skills">
-          <div class="skill-group reveal">
-            <h3><i class="fas fa-brain"></i> Machine Learning</h3>
-            <ul class="chips">
+        <div class="rows">
+          <div class="row skill reveal">
+            <h3 class="row-meta">Machine Learning</h3>
+            <ul class="row-body keys">
               <li>PyTorch</li><li>JAX</li><li>TensorFlow</li><li>NumPy</li>
               <li>vLLM</li><li>SGLang</li><li>TensorRT</li><li>ONNX Runtime</li>
               <li>Triton</li><li>FlashAttention</li>
             </ul>
           </div>
 
-          <div class="skill-group reveal">
-            <h3><i class="fas fa-robot"></i> Robotics &amp; Simulation</h3>
-            <ul class="chips">
+          <div class="row skill reveal">
+            <h3 class="row-meta">Robotics &amp; Simulation</h3>
+            <ul class="row-body keys">
               <li>ROS 2</li><li>MuJoCo</li><li>Isaac Lab</li><li>Isaac Sim</li>
               <li>MoveIt 2</li><li>Nav2</li><li>LeRobot</li>
             </ul>
           </div>
 
-          <div class="skill-group reveal">
-            <h3><i class="fas fa-server"></i> Infrastructure</h3>
-            <ul class="chips">
+          <div class="row skill reveal">
+            <h3 class="row-meta">Infrastructure</h3>
+            <ul class="row-body keys">
               <li>Docker</li><li>Kubernetes</li><li>Ray</li><li>Redis</li>
               <li>Amazon EKS</li><li>AWS EC2/S3</li><li>Linux</li><li>Git</li><li>CI/CD</li>
             </ul>
           </div>
 
-          <div class="skill-group reveal">
-            <h3><i class="fas fa-code"></i> Languages</h3>
-            <ul class="chips">
+          <div class="row skill reveal">
+            <h3 class="row-meta">Languages</h3>
+            <ul class="row-body keys">
               <li>Python</li><li>C++</li><li>SQL</li><li>MATLAB</li><li>Arduino</li>
             </ul>
           </div>
 
-          <div class="skill-group reveal">
-            <h3><i class="fas fa-gears"></i> Mechanical Design</h3>
-            <ul class="chips">
+          <div class="row skill reveal">
+            <h3 class="row-meta">Mechanical Design</h3>
+            <ul class="row-body keys">
               <li>SolidWorks</li><li>AutoCAD</li><li>CATIA</li><li>UG NX</li>
               <li>ANSYS</li><li>3D Printing</li>
             </ul>
@@ -354,31 +463,40 @@
     </section>
 
     <!-- Education -->
-    <section id="education" class="section section-alt">
-      <div class="container">
-        <h2 class="section-title reveal">Education</h2>
+    <section id="education" class="section">
+      <div class="wrap">
+        <header class="section-head reveal">
+          <span class="section-num">4</span>
+          <h2>Education</h2>
+        </header>
 
-        <div class="edu-list">
-          <article class="edu reveal">
-            <img class="edu-logo" src="umich.png" width="1200" height="1200" alt="University of Michigan logo" loading="lazy">
-            <div class="edu-body">
-              <div class="edu-head">
-                <h3>University of Michigan, Ann Arbor</h3>
-                <p class="edu-date">Aug 2022 – May 2025</p>
+        <div class="rows">
+          <article class="row edu reveal">
+            <div class="row-meta">
+              <p class="when">Aug 2022 – May 2025</p>
+              <p class="where">Ann Arbor, MI</p>
+            </div>
+            <div class="row-body edu-body">
+              <img class="edu-logo" src="assets/site/umich.png" width="160" height="160" alt="University of Michigan logo" loading="lazy">
+              <div>
+                <h3>University of Michigan</h3>
+                <p>M.S. in Electrical and Computer Engineering <span class="muted">· Machine Learning · GPA 3.76/4.0</span></p>
+                <p>M.S.E. in Mechanical Engineering <span class="muted">· Robotics and Mechatronics · GPA 3.76/4.0</span></p>
               </div>
-              <p>M.S. in Electrical and Computer Engineering <span class="muted">· Machine Learning · GPA 3.76/4.0</span></p>
-              <p>M.S.E. in Mechanical Engineering <span class="muted">· Robotics and Mechatronics · GPA 3.76/4.0</span></p>
             </div>
           </article>
 
-          <article class="edu reveal">
-            <img class="edu-logo" src="jlu.jpeg" width="230" height="230" alt="Jilin University logo" loading="lazy">
-            <div class="edu-body">
-              <div class="edu-head">
-                <h3>Jilin University, Changchun, China</h3>
-                <p class="edu-date">Aug 2018 – Jun 2022</p>
+          <article class="row edu reveal">
+            <div class="row-meta">
+              <p class="when">Aug 2018 – Jun 2022</p>
+              <p class="where">Changchun, China</p>
+            </div>
+            <div class="row-body edu-body">
+              <img class="edu-logo" src="jlu.jpeg" width="230" height="230" alt="Jilin University logo" loading="lazy">
+              <div>
+                <h3>Jilin University</h3>
+                <p>B.E. in Mechanical Engineering <span class="muted">· Robot Learning · GPA 87.1/100</span></p>
               </div>
-              <p>B.E. in Mechanical Engineering <span class="muted">· Robot Learning · GPA 87.1/100</span></p>
             </div>
           </article>
         </div>
@@ -388,67 +506,26 @@
   </main>
 
   <footer class="footer">
-    <div class="container footer-inner">
-      <p>© <span id="year">2026</span> Yuzhou Chen</p>
-      <div class="footer-links">
-        <a href="https://github.com/yzyzchen/" target="_blank" rel="noopener" aria-label="GitHub"><i class="fab fa-github"></i></a>
-        <a href="https://www.linkedin.com/in/yzcc/" target="_blank" rel="noopener" aria-label="LinkedIn"><i class="fab fa-linkedin"></i></a>
-        <a href="https://orcid.org/0009-0009-0819-3533" target="_blank" rel="noopener" aria-label="ORCID"><i class="fab fa-orcid"></i></a>
-        <a href="#about" aria-label="Back to top"><i class="fas fa-arrow-up"></i></a>
+    <div class="wrap footer-inner">
+      <div class="footer-id">
+        <p class="footer-name">Yuzhou <em>(Joe)</em> Chen</p>
+        <p class="footer-note">© <span id="year">2026</span> · Troy, MI</p>
       </div>
+      <nav class="footer-links" aria-label="Elsewhere">
+        <a href="https://github.com/yzyzchen/" target="_blank" rel="noopener">GitHub <svg class="icon"><use href="#i-arrow"/></svg></a>
+        <a href="https://www.linkedin.com/in/yzcc/" target="_blank" rel="noopener">LinkedIn <svg class="icon"><use href="#i-arrow"/></svg></a>
+        <a href="https://orcid.org/0009-0009-0819-3533" target="_blank" rel="noopener">ORCID <svg class="icon"><use href="#i-arrow"/></svg></a>
+        <a href="#top">Back to top <svg class="icon"><use href="#i-up"/></svg></a>
+      </nav>
     </div>
   </footer>
 
-  <script>
-    // Footer year
-    document.getElementById("year").textContent = new Date().getFullYear();
+  <!-- Enlarged figure -->
+  <dialog class="lightbox" aria-label="Enlarged figure">
+    <button type="button" class="lightbox-close" aria-label="Close">Close</button>
+    <div class="lightbox-media"></div>
+    <p class="lightbox-caption"></p>
+  </dialog>
 
-    // Nav shadow once the page is scrolled
-    const header = document.querySelector(".nav");
-    const onScroll = () => header.classList.toggle("scrolled", window.scrollY > 8);
-    window.addEventListener("scroll", onScroll, { passive: true });
-    onScroll();
-
-    // Highlight the nav link for the section in view
-    const links = document.querySelectorAll(".nav-links a");
-    const sections = [...links].map(a => document.querySelector(a.getAttribute("href")));
-    const setActive = () => {
-      const y = window.scrollY + window.innerHeight * 0.35;
-      let current = sections[0];
-      for (const s of sections) if (s.offsetTop <= y) current = s;
-      if (window.innerHeight + window.scrollY >= document.body.scrollHeight - 2) {
-        current = sections[sections.length - 1];
-      }
-      links.forEach(a => a.classList.toggle("active", a.getAttribute("href") === "#" + current.id));
-    };
-    window.addEventListener("scroll", setActive, { passive: true });
-    window.addEventListener("resize", setActive);
-    setActive();
-
-    // Fade elements in as they scroll into view. Anything at or above the
-    // bottom of the viewport is revealed, so fast scrolls and nav jumps
-    // never leave a section hidden.
-    let pending = [...document.querySelectorAll(".reveal")];
-    let ticking = false;
-    const reveal = () => {
-      ticking = false;
-      const limit = window.innerHeight * 0.94;
-      pending = pending.filter(el => {
-        if (el.getBoundingClientRect().top < limit) {
-          el.classList.add("visible");
-          return false;
-        }
-        return true;
-      });
-      if (!pending.length) window.removeEventListener("scroll", onReveal);
-    };
-    const onReveal = () => {
-      if (!ticking) { ticking = true; requestAnimationFrame(reveal); }
-    };
-    window.addEventListener("scroll", onReveal, { passive: true });
-    window.addEventListener("resize", onReveal);
-    window.addEventListener("load", reveal);
-    reveal();
-  </script>
 </body>
 </html>
