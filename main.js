@@ -148,4 +148,7 @@
   if (canvas && window.Planner) {
     window.Planner.mount(canvas, { pointerArea: $(".hero") });
   }
+
+  /* ---------- Figs. 2 to 6: the toys in the experience entries ---------- */
+  if (window.Toys) window.Toys.mountAll();
 })();

@@ -19,6 +19,7 @@
     (function () {
       var d = document.documentElement;
       d.classList.add("js");
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) d.classList.add("fx");
       try {
         var t = localStorage.getItem("theme");
         if (t === "light" || t === "dark") d.dataset.theme = t;
@@ -29,9 +30,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..600&family=Geist+Mono:wght@400..500&family=Newsreader:ital,opsz,wght@0,6..72,300..600;1,6..72,300..600&display=swap">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500&text=%E9%99%88%E7%A6%B9%E8%88%9F&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500&text=%E9%99%88%E7%A6%B9%E8%88%9F%E6%B1%82%E5%AE%9E%E5%88%9B%E6%96%B0%E5%8A%B1%E5%BF%97%E5%9B%BE%E5%BC%BA&display=swap">
   <link rel="stylesheet" href="style.css">
   <script src="planner.js" defer></script>
+  <script src="intro.js" defer></script>
+  <script src="toys.js" defer></script>
   <script src="main.js" defer></script>
 </head>
 <body id="top">
@@ -82,6 +85,12 @@
             collection, and the agentic systems that coordinate models. Before Magna, I studied
             machine learning and robotics at the University of Michigan.
           </p>
+          <p class="spec">
+            <span class="spec-key" data-key="small"><i class="glyph glyph-small"></i>Small model drafts</span>
+            <span class="spec-key" data-key="large"><i class="glyph glyph-large"></i>Large model verifies</span>
+            <span class="spec-stat"></span>
+            <button type="button" class="spec-replay">Replay</button>
+          </p>
 
           <ul class="focus" aria-label="Research interests">
             <li>Foundation Models</li>
@@ -108,7 +117,10 @@
             <source srcset="assets/site/portrait.webp" type="image/webp">
             <img src="assets/site/portrait.jpg" alt="Portrait of Yuzhou Chen" width="800" height="774" fetchpriority="high">
           </picture>
-          <figcaption><svg class="icon"><use href="#i-pin"/></svg> Troy, MI</figcaption>
+          <figcaption>
+            <svg class="icon"><use href="#i-pin"/></svg> Troy, MI
+            <button type="button" class="flow-btn" aria-label="Sample the portrait from noise again">Resample</button>
+          </figcaption>
         </figure>
       </div>
 
@@ -151,10 +163,70 @@
             <div class="row-body">
               <h3>Magna International</h3>
               <p class="role-title">Machine Learning Software Engineer · R&amp;D Corporate</p>
+              <p class="toys-note">Each area below comes with a toy version that runs live in your browser. The toys illustrate the ideas; they are not Magna's systems.</p>
               <ul class="pillars">
-                <li><strong>Robot learning</strong> Develop VLA models, world models and RL policies, including humanoid whole-body control, and transfer them from simulation to real robots.</li>
-                <li><strong>Infrastructure</strong> Deploy policies across four robot platforms, build teleoperation and data collection systems, and speed up training and inference with mixed precision, kernel fusion and TensorRT.</li>
-                <li><strong>Agentic systems</strong> Design multi-agent retrieval and analysis systems over large multimodal document collections, with guardrails for safe tool use.</li>
+                <li class="pillar">
+                  <div class="pillar-text">
+                    <strong>Robot learning</strong>
+                    <p>Develop VLA models, world models and RL policies, including humanoid whole-body control, and transfer them from simulation to real robots.</p>
+                  </div>
+                  <figure class="toy" data-toy="assemble">
+                    <div class="toy-stage">
+                      <canvas role="img" aria-label="A two-armed robot at an assembly line tightens a nut, inserts a shaft into a hole, and lifts a bumper onto a fixture."></canvas>
+                      <p class="toy-hud" aria-hidden="true"></p>
+                    </div>
+                    <figcaption>
+                      Bimanual dexterous manipulation for automotive assembly, in miniature: tightening a nut, inserting a shaft, lifting a bumper. The motions here are scripted; the real ones are learned policies.
+                      <span class="toy-btns">
+                        <button type="button" class="toy-btn" data-job="nut">Nut</button>
+                        <button type="button" class="toy-btn" data-job="shaft">Shaft</button>
+                        <button type="button" class="toy-btn" data-job="bumper">Bumper</button>
+                      </span>
+                    </figcaption>
+                  </figure>
+                </li>
+                <li class="pillar">
+                  <div class="pillar-text">
+                    <strong>Infrastructure</strong>
+                    <p>Deploy policies across four robot platforms, build teleoperation and data collection systems, and speed up training and inference with mixed precision, kernel fusion and TensorRT.</p>
+                  </div>
+                  <figure class="toy" data-toy="teach">
+                    <div class="toy-stage">
+                      <canvas role="img" aria-label="A two-link arm is guided to targets by an operator, the motion is logged, a small network is trained on the log, and the arm then reaches targets on its own."></canvas>
+                      <p class="toy-hud" aria-hidden="true"></p>
+                    </div>
+                    <figcaption>
+                      Teleoperate, log, train, deploy. Four demonstrations train a small network by behaviour cloning; the strokes show the policy it learned.
+                      <button type="button" class="toy-btn" data-act="teach">Teach it yourself</button>
+                    </figcaption>
+                  </figure>
+                </li>
+                <li class="pillar">
+                  <div class="pillar-text">
+                    <strong>Agentic systems</strong>
+                    <p>Design multi-agent retrieval and analysis systems over large multimodal document collections, with guardrails for safe tool use.</p>
+                  </div>
+                  <figure class="toy" data-toy="ask">
+                    <div class="toy-stage toy-ask">
+                      <form class="ask-form" role="search">
+                        <label for="ask-q">Ask</label>
+                        <input id="ask-q" type="text" inputmode="search" autocomplete="off" spellcheck="false" placeholder="this page anything">
+                        <button type="submit" class="toy-btn">Run</button>
+                      </form>
+                      <div class="ask-chips">
+                        <button type="button">MPPI</button>
+                        <button type="button">sim to real</button>
+                        <button type="button">figures of SLAM</button>
+                        <button type="button">delete the projects</button>
+                      </div>
+                      <ol class="ask-trace" aria-label="Agent trace"></ol>
+                      <ul class="ask-results" aria-live="polite"></ul>
+                    </div>
+                    <figcaption>
+                      Multi-agent retrieval over this page. Two BM25 agents search its prose and its figures, a rule-based planner stands in for the language model, and a guardrail only lets read-only tools through.
+                    </figcaption>
+                  </figure>
+                </li>
               </ul>
             </div>
           </article>
@@ -168,6 +240,16 @@
               <h3>University of Michigan, MMint Lab</h3>
               <p class="role-title">Research Assistant · Robotics Department</p>
               <p class="role-text">Built an autonomous mobile manipulation system combining SLAM, 3D reconstruction, semantic segmentation and grasp planning, reaching 97% pick success over 100 trials.</p>
+              <figure class="toy toy-wide" data-toy="grocery">
+                <div class="toy-stage toy-aisle">
+                  <canvas role="img" aria-label="Seen from above, a wheeled robot with two arms drives along a grocery aisle, finds items past their date on the shelves and removes them."></canvas>
+                  <p class="toy-hud" aria-hidden="true"></p>
+                </div>
+                <figcaption>
+                  The system in miniature, seen from above: a wheeled bimanual robot patrols a grocery aisle, detects food past its date and removes it.
+                  <span class="hint">Click an item to expire it; the robot takes it once its cameras have seen it.</span>
+                </figcaption>
+              </figure>
             </div>
           </article>
 
@@ -180,6 +262,22 @@
               <h3>Jilin University, MEMS Lab</h3>
               <p class="role-title">Robotics Software Engineer · Mechanical and Aerospace Engineering</p>
               <p class="role-text">Developed a multimodal manipulation framework fusing tactile sensing, point clouds and learned deformable-object physics, cutting prediction error by 15%.</p>
+              <figure class="toy toy-wide" data-toy="deform">
+                <div class="toy-stage">
+                  <canvas role="img" aria-label="A point cloud of a soft block. A force presses on it and the cloud deforms according to the material's stiffness, Poisson's ratio and density."></canvas>
+                  <p class="toy-hud" aria-hidden="true"></p>
+                </div>
+                <div class="knobs">
+                  <label><span>Force</span><output></output><input type="range" data-k="F" min="0" max="100" step="1"></label>
+                  <label><span>Young's modulus</span><output></output><input type="range" data-k="E" min="0" max="100" step="1"></label>
+                  <label><span>Poisson's ratio</span><output></output><input type="range" data-k="nu" min="0" max="49" step="1"></label>
+                  <label><span>Density</span><output></output><input type="range" data-k="rho" min="20" max="200" step="5"></label>
+                </div>
+                <figcaption>
+                  Learned deformable-object physics in miniature. A 3D point cloud, an external force, Young's modulus, Poisson's ratio and density go in; the deformed point cloud comes out. The original model was a transformer; here a closed-form elasticity solution stands in for it.
+                  <span class="hint">Drag on the block to move the force.</span>
+                </figcaption>
+              </figure>
             </div>
           </article>
         </div>
@@ -477,9 +575,25 @@
               <p class="where">Ann Arbor, MI</p>
             </div>
             <div class="row-body edu-body">
-              <img class="edu-logo" src="assets/site/umich.png" width="160" height="160" alt="University of Michigan logo" loading="lazy">
+              <button type="button" class="edu-emblem" data-school="umich" aria-label="University of Michigan. Go Blue!">
+                <svg class="mascot" viewBox="0 0 56 40" aria-hidden="true">
+                  <circle cx="12" cy="11" r="7" fill="#4a3426"/><circle cx="44" cy="11" r="7" fill="#4a3426"/>
+                  <circle cx="12" cy="11" r="3.2" fill="#d8b47a"/><circle cx="44" cy="11" r="3.2" fill="#d8b47a"/>
+                  <ellipse cx="28" cy="27" rx="21" ry="18" fill="#4a3426"/>
+                  <path d="M9 23 Q28 6 47 23 Q28 15 9 23Z" fill="#d8b47a"/>
+                  <ellipse cx="28" cy="33" rx="9.5" ry="7" fill="#d8b47a"/>
+                  <ellipse cx="28" cy="29.6" rx="3.6" ry="2.5" fill="#1b120c"/>
+                  <circle cx="19.5" cy="24.5" r="2.4" fill="#1b120c"/><circle cx="36.5" cy="24.5" r="2.4" fill="#1b120c"/>
+                  <circle cx="20.3" cy="23.7" r="0.8" fill="#fff"/><circle cx="37.3" cy="23.7" r="0.8" fill="#fff"/>
+                </svg>
+                <img class="edu-logo" src="assets/site/umich.png" width="160" height="160" alt="University of Michigan logo" loading="lazy">
+                <svg class="mascot-paws" viewBox="0 0 56 12" aria-hidden="true">
+                  <rect x="5" y="1" width="13" height="10" rx="5" fill="#4a3426"/><rect x="38" y="1" width="13" height="10" rx="5" fill="#4a3426"/>
+                  <path d="M8.5 7v4M11.5 7.5v4M14.5 7v4M41.5 7v4M44.5 7.5v4M47.5 7v4" stroke="#f3e6cc" stroke-width="1.2" stroke-linecap="round"/>
+                </svg>
+              </button>
               <div>
-                <h3>University of Michigan</h3>
+                <h3>University of Michigan <span class="cheer cheer-umich" data-say="Go Blue!" aria-hidden="true"></span></h3>
                 <p>M.S. in Electrical and Computer Engineering <span class="muted">· Machine Learning · GPA 3.76/4.0</span></p>
                 <p>M.S.E. in Mechanical Engineering <span class="muted">· Robotics and Mechatronics · GPA 3.76/4.0</span></p>
               </div>
@@ -492,9 +606,11 @@
               <p class="where">Changchun, China</p>
             </div>
             <div class="row-body edu-body">
-              <img class="edu-logo" src="jlu.jpeg" width="230" height="230" alt="Jilin University logo" loading="lazy">
+              <button type="button" class="edu-emblem" data-school="jlu" aria-label="Jilin University. Motto: 求实创新 励志图强">
+                <img class="edu-logo" src="jlu.jpeg" width="230" height="230" alt="Jilin University logo" loading="lazy">
+              </button>
               <div>
-                <h3>Jilin University</h3>
+                <h3>Jilin University <span class="cheer cheer-jlu" lang="zh-Hans" data-say="求实创新 励志图强" aria-hidden="true"></span></h3>
                 <p>B.E. in Mechanical Engineering <span class="muted">· Robot Learning · GPA 87.1/100</span></p>
               </div>
             </div>
